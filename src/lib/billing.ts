@@ -267,7 +267,7 @@ export function emptyPaymentLine(): PaymentLine {
 
 export function formatMoney(value: string | number): string {
     const n = typeof value === 'string' ? Number(value) : value;
-    if (!Number.isFinite(n)) return '—';
+    if (!Number.isFinite(n)) return '-';
     return new Intl.NumberFormat('es-ES', {
         style: 'currency',
         currency: 'EUR',

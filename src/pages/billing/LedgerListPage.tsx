@@ -776,13 +776,13 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                                     {isPayrollLayout ? (
                                         <>
                                             <TableCell className="hidden text-muted-foreground sm:table-cell">
-                                                {rowDate(row) || '—'}
+                                                {rowDate(row) || '-'}
                                             </TableCell>
                                             <TableCell className="max-w-[12rem] min-w-0 font-medium text-foreground sm:max-w-[18rem]">
                                                 <div className="min-w-0">
                                                     <div className="truncate">{rowTitle?.(row)}</div>
                                                     <p className="truncate text-xs text-muted-foreground sm:hidden">
-                                                        {rowDate(row) || '—'}
+                                                        {rowDate(row) || '-'}
                                                     </p>
                                                     <div className="mt-1 flex flex-wrap items-center gap-1 sm:hidden">
                                                         <Badge
@@ -796,7 +796,7 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                                                                       : 'border-transparent bg-muted text-muted-foreground',
                                                             )}
                                                         >
-                                                            {PAYROLL_STATUS_LABELS[row.status as PayrollStatus] ?? '—'}
+                                                            {PAYROLL_STATUS_LABELS[row.status as PayrollStatus] ?? '-'}
                                                         </Badge>
                                                         {!row.storageKey?.trim() ? (
                                                             <Badge
@@ -822,7 +822,7 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                                                                   : 'border-transparent bg-muted text-muted-foreground',
                                                         )}
                                                     >
-                                                        {PAYROLL_STATUS_LABELS[row.status as PayrollStatus] ?? '—'}
+                                                        {PAYROLL_STATUS_LABELS[row.status as PayrollStatus] ?? '-'}
                                                     </Badge>
                                                     {!row.storageKey?.trim() ? (
                                                         <Badge
@@ -842,17 +842,17 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                                         <>
                                             <TableCell className="hidden font-mono text-foreground whitespace-nowrap sm:table-cell">
                                                 {isPaymentWithoutInvoice(row)
-                                                    ? '—'
-                                                    : row.invoiceNumber?.trim() || '—'}
+                                                    ? '-'
+                                                    : row.invoiceNumber?.trim() || '-'}
                                             </TableCell>
                                             <TableCell className="hidden text-muted-foreground whitespace-nowrap sm:table-cell">
-                                                {rowDate(row) || '—'}
+                                                {rowDate(row) || '-'}
                                             </TableCell>
                                             <TableCell
                                                 className="hidden max-w-[10rem] truncate text-muted-foreground md:table-cell md:max-w-[12rem]"
                                                 title={row.project?.name || undefined}
                                             >
-                                                {row.project?.name || '—'}
+                                                {row.project?.name || '-'}
                                             </TableCell>
                                             <TableCell
                                                 className="max-w-[10rem] text-muted-foreground sm:max-w-[14rem]"
@@ -860,12 +860,12 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                                             >
                                                 <div className="min-w-0">
                                                     <p className="truncate font-medium text-foreground">
-                                                        {row.concept?.trim() || '—'}
+                                                        {row.concept?.trim() || '-'}
                                                     </p>
                                                     <p className="truncate text-xs text-muted-foreground sm:hidden">
                                                         {isPaymentWithoutInvoice(row)
                                                             ? 'Sin factura'
-                                                            : row.invoiceNumber?.trim() || rowDate(row) || '—'}
+                                                            : row.invoiceNumber?.trim() || rowDate(row) || '-'}
                                                         {row.project?.name ? ` · ${row.project.name}` : ''}
                                                     </p>
                                                     <div className="mt-1 flex flex-wrap items-center gap-1 sm:hidden">
@@ -905,7 +905,7 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                                                 </div>
                                             </TableCell>
                                             <TableCell className="hidden text-muted-foreground md:table-cell whitespace-nowrap">
-                                                {row.lastPaymentDate || row.paymentDate || '—'}
+                                                {row.lastPaymentDate || row.paymentDate || '-'}
                                             </TableCell>
                                             <TableCell className="hidden text-right text-muted-foreground md:table-cell">
                                                 {formatMoney(row.baseAmount ?? 0)}
@@ -917,19 +917,19 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                                     ) : (
                                         <>
                                             <TableCell className="hidden text-muted-foreground whitespace-nowrap sm:table-cell">
-                                                {rowDate(row) || '—'}
+                                                {rowDate(row) || '-'}
                                             </TableCell>
                                             <TableCell
                                                 className="max-w-[10rem] font-medium text-foreground sm:max-w-[16rem]"
                                                 title={row.description?.trim() || undefined}
                                             >
                                                 <div className="min-w-0">
-                                                    <p className="truncate">{row.description?.trim() || '—'}</p>
+                                                    <p className="truncate">{row.description?.trim() || '-'}</p>
                                                     <p
                                                         className="truncate text-xs text-muted-foreground sm:hidden"
                                                         title={row.recipient?.trim() || undefined}
                                                     >
-                                                        {row.recipient?.trim() || '—'}
+                                                        {row.recipient?.trim() || '-'}
                                                     </p>
                                                     <div className="mt-1 flex flex-wrap items-center gap-1 sm:hidden">
                                                         <LedgerStatusBadge status={row.status} />
@@ -948,16 +948,16 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                                                 className="hidden max-w-[8rem] truncate text-muted-foreground sm:table-cell sm:max-w-[12rem]"
                                                 title={row.recipient?.trim() || undefined}
                                             >
-                                                {row.recipient?.trim() || '—'}
+                                                {row.recipient?.trim() || '-'}
                                             </TableCell>
                                             <TableCell
                                                 className="hidden max-w-[10rem] truncate text-muted-foreground md:table-cell md:max-w-[14rem]"
                                                 title={row.project?.name || undefined}
                                             >
-                                                {row.project?.name || '—'}
+                                                {row.project?.name || '-'}
                                             </TableCell>
                                             <TableCell className="hidden text-muted-foreground md:table-cell whitespace-nowrap">
-                                                {row.lastPaymentDate || row.paymentDate || '—'}
+                                                {row.lastPaymentDate || row.paymentDate || '-'}
                                             </TableCell>
                                             <TableCell className="hidden sm:table-cell">
                                                 <div className="flex flex-wrap items-center gap-1.5">
