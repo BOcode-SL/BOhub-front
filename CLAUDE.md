@@ -1,4 +1,4 @@
-# AGENTS.md — BOhub-front
+# CLAUDE.md — BOhub-front
 
 > React SPA for BOhub. **Start here** before changing frontend code.
 
@@ -178,6 +178,11 @@ CRUD / form sheets → **`FormPanel`** + `FormPanelHeader` / `FormPanelFooter` /
 | `contracts.ts`   | SES envelopes: CRUD, docs, signers, fields, send, email + pack templates |
 | `pdfJsPreview.ts`| 1 `getDocument`/blob + render page DPR (hub Campos + `/sign`); worker emit `.js` (Hostinger `.mjs` = text/plain) |
 | `contractSign.ts`| Público `/api/sign/*` (`credentials: 'omit'`) |
+| `leads.ts`       | leads CRUD, estados, origen, assign      |
+| `website-analysis.ts` | website analyses (list, history, reanalyze) |
+| `glitchtip.ts`   | GlitchTip issues (proxy back, no token) |
+| `project-activity.ts` | merge local activities + Jira changelog |
+| `nav-config.ts`  | sidebar + mobile nav items per role  |
 
 Prefer extending these over new ad-hoc `fetch` calls.
 
@@ -197,8 +202,14 @@ Prefer extending these over new ad-hoc `fetch` calls.
 1. Smallest diff; reuse shell + lib helpers.
 2. Don’t add dependencies without need.
 3. Keep TypeScript types next to lib functions.
-4. After UI changes: `pnpm run build` (`strict` TS).
+4. After UI changes: `pnpm run build` (`strict` TS) y `pnpm run lint` (oxlint).
 5. Ponytail: delete dead code; no drive-by refactors outside task.
+6. Si cambias un contrato de API, revisa `BOhub-back/CLAUDE.md` (módulo correspondiente) y mantenlo sincronizado.
+7. Textos de UI en **español**; código y nombres en inglés.
+
+## Skill local
+
+`.cursor/skills/ui-ux-pro-max/` (herramienta de diseño UI/UX con datos CSV + scripts Python) vino de Cursor; no se carga automáticamente en Claude Code. Para usarla, consulta su `SKILL.md` y ejecuta `python3 .cursor/skills/ui-ux-pro-max/scripts/search.py`.
 
 ## Deeper docs
 

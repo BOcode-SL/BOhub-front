@@ -42,7 +42,7 @@ Reference implementations: `pages/clients/ClientsPage.tsx`, `pages/projects/Proj
 
 ## Responsive
 
-Agents must follow the same patterns on **every** list page (clients, projects, leads, billing ledgers, timer, emails, contracts, maintenance, website-analysis, users). See `AGENTS.md` § Responsive.
+Agents must follow the same patterns on **every** list page (clients, projects, leads, billing ledgers, timer, emails, contracts, maintenance, website-analysis, users). See `CLAUDE.md` § Responsive.
 
 | Element | Mobile (`<640px`) | `sm+` |
 | --- | --- | --- |
@@ -60,7 +60,7 @@ Agents must follow the same patterns on **every** list page (clients, projects, 
 
 ## Mobile navigation
 
-Bottom bar **`md:hidden`**: 4 rutas primarias + **Menú** (panel flotante `MobileFloatingMenu`, no sidebar). Config en `lib/nav-config.ts`. Ver `AGENTS.md` § Mobile navigation.
+Bottom bar **`md:hidden`**: 4 rutas primarias + **Menú** (panel flotante `MobileFloatingMenu`, no sidebar). Config en `lib/nav-config.ts`. Ver `CLAUDE.md` § Mobile navigation.
 
 | Rol | Tabs |
 | --- | --- |
