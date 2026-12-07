@@ -22,6 +22,8 @@ import {
     PAYMENT_METHODS,
     attachPaymentInvoice,
     calcLineNet,
+    calcIrpf,
+    calcIva,
     calcTotal,
     confirmPaymentWithoutInvoice,
     downloadPaymentInvoice,
@@ -126,6 +128,11 @@ function toForm(p: Payment): PaymentInput {
     };
 }
 
+/** Duplicar: same concepts/taxes, fresh draft (no cobros/fechas). Line ids are dropped on submit. */
+function toCopyForm(p: Payment): PaymentInput {
+    return { ...toForm(p), status: 'draft', invoiceDate: '', paymentDate: '', installments: [] };
+}
+
 function archiveMeta(p: Pick<Payment, 'storageKey' | 'storageProvider' | 'fileName'> | null | undefined) {
     return {
         storageKey: p?.storageKey ?? null,
@@ -138,6 +145,8 @@ type Props = {
     open: boolean;
     mode: 'add' | 'edit' | 'view';
     payment: Payment | null;
+    /** mode add: prefill from this payment (Duplicar) */
+    copyFrom?: Payment | null;
     onOpenChange: (open: boolean) => void;
     onSubmit: (data: PaymentInput) => Promise<void>;
     lockedProjectId?: number;
@@ -147,7 +156,7 @@ type Props = {
     onSendInvoice?: () => void;
 };
 
-export function PaymentSheet({ open, mode, payment, onOpenChange, onSubmit, lockedProjectId, onEmitted, onSendInvoice }: Props) {
+export function PaymentSheet({ open, mode, payment, copyFrom, onOpenChange, onSubmit, lockedProjectId, onEmitted, onSendInvoice }: Props) {
     const readOnly = mode === 'view';
     const [form, setForm] = useState<PaymentInput>(empty);
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -186,6 +195,33 @@ export function PaymentSheet({ open, mode, payment, onOpenChange, onSubmit, lock
         setEmitOpen(false);
         setConfirmNoInvOpen(false);
         setAttachFile(null);
+        if (mode === 'add' && copyFrom) {
+            // list rows omit lines/iva — always fetch the source
+            setHydrating(true);
+            setForm({ ...empty, projectId: lockedProjectId ?? null });
+            setBaseline('');
+            setInvoiceNumber(null);
+            setArchive(archiveMeta(null));
+            let cancelled = false;
+            void getPayment(copyFrom.id)
+                .then((full) => {
+                    if (cancelled) return;
+                    const next = { ...toCopyForm(full), projectId: lockedProjectId ?? full.projectId };
+                    setForm(next);
+                    setBaseline(formSnapshot(next));
+                })
+                .catch((err) => {
+                    if (cancelled) return;
+                    toastError(err);
+                    onOpenChange(false);
+                })
+                .finally(() => {
+                    if (!cancelled) setHydrating(false);
+                });
+            return () => {
+                cancelled = true;
+            };
+        }
         if (mode === 'add' || !payment) {
             setHydrating(false);
             const next = { ...empty, projectId: lockedProjectId ?? null, lines: [emptyPaymentLine()] };
@@ -231,7 +267,7 @@ export function PaymentSheet({ open, mode, payment, onOpenChange, onSubmit, lock
         return () => {
             cancelled = true;
         };
-    }, [open, mode, payment, lockedProjectId, onOpenChange]);
+    }, [open, mode, payment, copyFrom, lockedProjectId, onOpenChange]);
 
     const fiscalLocked = isPaymentIssued(form.status);
     const withoutInvoice = isPaymentWithoutInvoice(form) || isPaymentWithoutInvoice(payment);
@@ -242,8 +278,8 @@ export function PaymentSheet({ open, mode, payment, onOpenChange, onSubmit, lock
     const basePreview = sumLineNets(lines);
     const ivaRate = Number(form.ivaRate) || 0;
     const irpfRate = Number(form.irpfRate) || 0;
-    const ivaAmt = Math.round(((basePreview * ivaRate) / 100) * 100) / 100;
-    const irpfAmt = Math.round(((basePreview * irpfRate) / 100) * 100) / 100;
+    const ivaAmt = calcIva(basePreview, ivaRate);
+    const irpfAmt = calcIrpf(basePreview, irpfRate);
     const totalPreview = calcTotal(basePreview, ivaRate, irpfRate);
     const invoiceMode = (form.invoiceMode ?? 'legal') as InvoiceMode;
 
@@ -530,7 +566,7 @@ export function PaymentSheet({ open, mode, payment, onOpenChange, onSubmit, lock
                     >
                 <FormPanelHeader>
                     <FormPanelTitle>
-                        {mode === 'add' ? 'Añadir ingreso' : mode === 'view' ? 'Ver ingreso' : 'Editar ingreso'}
+                        {mode === 'add' ? (copyFrom ? 'Duplicar ingreso' : 'Añadir ingreso') : mode === 'view' ? 'Ver ingreso' : 'Editar ingreso'}
                     </FormPanelTitle>
                     <FormPanelDescription>
                         {readOnly ? 'Detalle ledger (solo lectura).' : 'Conceptos, IVA/IRPF e installments opcionales.'}
@@ -756,7 +792,11 @@ export function PaymentSheet({ open, mode, payment, onOpenChange, onSubmit, lock
                                 />
                             )}
                         </FormField>
-                        <FormField id="pay-inv-date" label="Fecha factura" error={fieldErrors.invoiceDate}>
+                        <FormField
+                            id="pay-inv-date"
+                            label={fiscalLocked ? 'Fecha factura' : 'Fecha factura (hoy al emitir)'}
+                            error={fieldErrors.invoiceDate}
+                        >
                             <Input
                                 id="pay-inv-date"
                                 type="date"

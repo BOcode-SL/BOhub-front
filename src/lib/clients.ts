@@ -105,16 +105,16 @@ export function clientErrorMessage(err: unknown): string {
     return apiErrorMessage(err);
 }
 
-// ponytail: 60s options cache for filters/sheets; upgrade = dedicated /clients/options
-let clientOptionsCache: { at: number; data: Client[] } | null = null;
+// 60s options cache for filters/sheets (/clients/options: all roles, unpaginated)
+let clientOptionsCache: { at: number; data: Pick<Client, 'id' | 'name'>[] } | null = null;
 
 export async function listClientOptions(signal?: AbortSignal): Promise<Pick<Client, 'id' | 'name'>[]> {
     if (clientOptionsCache && Date.now() - clientOptionsCache.at < 60_000) {
         return clientOptionsCache.data;
     }
-    const res = await listClients({ perPage: 50, sort: 'name' }, signal);
-    clientOptionsCache = { at: Date.now(), data: res.data };
-    return res.data;
+    const data = await request<Pick<Client, 'id' | 'name'>[]>('/api/clients/options', { signal });
+    clientOptionsCache = { at: Date.now(), data };
+    return data;
 }
 
 export function invalidateClientOptionsCache(): void {

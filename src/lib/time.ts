@@ -65,3 +65,13 @@ export const CHART_FALLBACK_COLORS = [
     '#38bdf8',
     '#fb923c',
 ] as const;
+
+/** Calendar date in Europe/Madrid — not UTC via toISOString (jumps day after ~22:00 CET). */
+export function today(): string {
+    return new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Europe/Madrid',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+    }).format(new Date());
+}

@@ -30,10 +30,7 @@ import {
     type SubscriptionRenewal,
 } from '@/lib/subscriptions';
 import { toastError, toastSuccess } from '@/lib/toast';
-
-function today(): string {
-    return new Date().toISOString().slice(0, 10);
-}
+import { today } from '@/lib/time';
 
 function emptyForm(): SubscriptionInput {
     return {

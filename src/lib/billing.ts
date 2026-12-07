@@ -233,9 +233,31 @@ export type BillingSummary = {
     }>;
 };
 
-/** total = base + base*iva/100 - base*irpf/100 */
+/** Redondeo a 2 decimales como PHP round(): el toPrecision(15) corrige 10.075*100 = 1007.4999999999999. */
+function round2(x: number): number {
+    return Math.round(Number((x * 100).toPrecision(15))) / 100;
+}
+
+/** cents × rate%, half-up en enteros: espejo de MoneyTotals::percentCents del backend. */
+function percentCents(cents: number, rate: number): number {
+    const n = cents * Math.round(rate * 100);
+    return (n < 0 ? -1 : 1) * Math.floor((Math.abs(n) + 5000) / 10000);
+}
+
+/** IVA de la base redondeado al céntimo (igual que el PDF y el servidor). */
+export function calcIva(base: number, ivaRate: number): number {
+    return percentCents(Math.round(base * 100), ivaRate) / 100;
+}
+
+/** IRPF de la base redondeado al céntimo (positivo; se resta en el total). */
+export function calcIrpf(base: number, irpfRate: number): number {
+    return percentCents(Math.round(base * 100), irpfRate) / 100;
+}
+
+/** total = base + iva − irpf, con iva e irpf redondeados cada uno (igual que el backend). */
 export function calcTotal(base: number, ivaRate: number, irpfRate: number): number {
-    return Math.round((base + (base * ivaRate) / 100 - (base * irpfRate) / 100) * 100) / 100;
+    const cents = Math.round(base * 100);
+    return (cents + percentCents(cents, ivaRate) - percentCents(cents, irpfRate)) / 100;
 }
 
 /** Inverse: base = total / (1 + iva/100 - irpf/100) */
@@ -247,7 +269,7 @@ export function calcBaseFromTotal(total: number, ivaRate: number, irpfRate: numb
 /** lineNet = round(qty × unitPrice × (1 − dto%/100), 2) */
 export function calcLineNet(quantity: number, unitPrice: number, discountPercent = 0): number {
     const gross = quantity * unitPrice;
-    return Math.round(gross * (1 - discountPercent / 100) * 100) / 100;
+    return round2(gross * (1 - discountPercent / 100));
 }
 
 export function sumLineNets(lines: PaymentLine[]): number {

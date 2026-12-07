@@ -11,7 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { ToolbarField, toolbarControlClass } from '@/components/toolbar-field';
 import { ApiError, flattenFieldErrors } from '@/lib/api';
 import { listProjectOptions } from '@/lib/projects';
-import { formatHoursFromSeconds } from '@/lib/time';
+import { formatHoursFromSeconds, today } from '@/lib/time';
 import { toastError, toastSuccess } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 import {
@@ -63,16 +63,6 @@ function fetchProjectOptionsOnce(): Promise<{ id: number; name: string }[]> {
         projectOptionsInflight = listProjectOptions();
     }
     return projectOptionsInflight;
-}
-
-/** Calendar date in Europe/Madrid — not UTC via toISOString (jumps day after ~22:00 CET). */
-function today(): string {
-    return new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'Europe/Madrid',
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-    }).format(new Date());
 }
 
 /** Visible month for Mis horas cards: from filter date if set, else current calendar month. */

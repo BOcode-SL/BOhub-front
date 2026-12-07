@@ -25,11 +25,12 @@ export function IncomePage() {
             update: updatePayment,
             remove: deletePayment,
             rowDate: (row) => row.invoiceDate,
-            renderSheet: ({ open, mode, editing, onOpenChange, onSubmit, onReload, onSendInvoice }) => (
+            renderSheet: ({ open, mode, editing, copyFrom, onOpenChange, onSubmit, onReload, onSendInvoice }) => (
                 <PaymentSheet
                     open={open}
                     mode={mode}
                     payment={editing}
+                    copyFrom={copyFrom}
                     onOpenChange={onOpenChange}
                     onSubmit={onSubmit}
                     onEmitted={() => onReload()}

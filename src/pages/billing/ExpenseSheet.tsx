@@ -20,6 +20,8 @@ import {
     LEDGER_STATUSES,
     LEDGER_STATUS_LABELS,
     PAYMENT_METHODS,
+    calcIrpf,
+    calcIva,
     calcTotal,
     calcBaseFromTotal,
     expenseHasStoredFile,
@@ -123,8 +125,8 @@ export function ExpenseSheet({ open, mode, expense, onOpenChange, onSubmit, lock
     const baseAmt = Number(form.baseAmount) || 0;
     const ivaRateN = Number(form.ivaRate) || 0;
     const irpfRateN = Number(form.irpfRate) || 0;
-    const ivaAmt = Math.round(((baseAmt * ivaRateN) / 100) * 100) / 100;
-    const irpfAmt = Math.round(((baseAmt * irpfRateN) / 100) * 100) / 100;
+    const ivaAmt = calcIva(baseAmt, ivaRateN);
+    const irpfAmt = calcIrpf(baseAmt, irpfRateN);
     const totalAmt = Number(totalInput) || 0;
 
     useEffect(() => {

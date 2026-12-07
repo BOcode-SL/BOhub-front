@@ -187,15 +187,14 @@ export async function listProjects(
     });
 }
 
-// ponytail: 60s options cache for billing sheets; upgrade = /projects/options
+// 60s options cache for selectors (/projects/options: all roles, unpaginated)
 let projectOptionsCache: { at: number; data: { id: number; name: string }[] } | null = null;
 
 export async function listProjectOptions(signal?: AbortSignal): Promise<{ id: number; name: string }[]> {
     if (projectOptionsCache && Date.now() - projectOptionsCache.at < 60_000) {
         return projectOptionsCache.data;
     }
-    const res = await listProjects({ perPage: 50, sort: 'name' }, signal);
-    const data = res.data.map((p) => ({ id: p.id, name: p.name }));
+    const data = await request<{ id: number; name: string }[]>('/api/projects/options', { signal });
     projectOptionsCache = { at: Date.now(), data };
     return data;
 }

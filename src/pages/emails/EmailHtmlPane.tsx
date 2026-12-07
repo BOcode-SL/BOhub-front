@@ -8,7 +8,7 @@ type Props = {
     className?: string;
 };
 
-/** Left-pane email HTML preview (same sheet layout as DrivePdfPane). */
+/** Left-pane email HTML preview. */
 export function EmailHtmlPane({ html, subject, emptyLabel = 'Escribe HTML para previsualizar', className }: Props) {
     const src = html?.trim() || '';
 

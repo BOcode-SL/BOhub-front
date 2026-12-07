@@ -22,12 +22,9 @@ import {
     type MaintenancePeriodKind,
 } from '@/lib/maintenance';
 import { toastError } from '@/lib/toast';
+import { today } from '@/lib/time';
 import { getClient } from '@/lib/clients';
 import { getProject, listProjectOptions } from '@/lib/projects';
-
-function today(): string {
-    return new Date().toISOString().slice(0, 10);
-}
 
 function emptyForm(): MaintenanceInput {
     const startsOn = today();

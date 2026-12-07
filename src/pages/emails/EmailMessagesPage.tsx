@@ -118,7 +118,8 @@ export function EmailMessagesPage() {
         setEditSubject(row.subject);
         if (row.scheduledAt) {
             const d = new Date(row.scheduledAt);
-            setEditDate(d.toISOString().slice(0, 10));
+            // en-CA = YYYY-MM-DD en hora local (toISOString sería UTC y movería el día)
+            setEditDate(d.toLocaleDateString('en-CA'));
             setEditTime(d.toTimeString().slice(0, 5));
         } else {
             setEditDate('');

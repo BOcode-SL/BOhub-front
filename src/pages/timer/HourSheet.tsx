@@ -13,6 +13,7 @@ import {
 import { ApiError, flattenFieldErrors } from '@/lib/api';
 import { listProjectOptions } from '@/lib/projects';
 import { toastError } from '@/lib/toast';
+import { today } from '@/lib/time';
 import { type Hour, type HourInput } from '@/lib/timer';
 
 type FormState = {
@@ -24,17 +25,13 @@ type FormState = {
     description: string;
 };
 
-function todayIsoDate(): string {
-    return new Date().toISOString().slice(0, 10);
-}
-
 function defaultAddForm(): FormState {
     return {
         projectId: '',
         hours: '0',
         minutes: '30',
         seconds: '0',
-        workedOn: todayIsoDate(),
+        workedOn: today(),
         description: '',
     };
 }

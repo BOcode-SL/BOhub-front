@@ -4,6 +4,7 @@ import {
     ChevronLeft,
     ChevronRight,
     CircleCheck,
+    Copy,
     Download,
     Eye,
     FileWarning,
@@ -180,6 +181,8 @@ export type LedgerListConfig<TRow extends LedgerRowBase, TInput> = {
         open: boolean;
         mode: 'add' | 'edit' | 'view';
         editing: TRow | null;
+        /** add mode prefilled from this row (Duplicar, ingresos) */
+        copyFrom: TRow | null;
         onOpenChange: (open: boolean) => void;
         onSubmit: (data: TInput) => Promise<void>;
         onReload: () => void;
@@ -209,6 +212,7 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
     const [sheetOpen, setSheetOpen] = useState(false);
     const [sheetMode, setSheetMode] = useState<'add' | 'edit' | 'view'>('add');
     const [editing, setEditing] = useState<TRow | null>(null);
+    const [copyFrom, setCopyFrom] = useState<TRow | null>(null);
     const [deleteTarget, setDeleteTarget] = useState<TRow | null>(null);
     const [deleting, setDeleting] = useState(false);
     const [emitTarget, setEmitTarget] = useState<TRow | null>(null);
@@ -482,6 +486,7 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                             onClick={() => {
                                 setSheetMode('add');
                                 setEditing(null);
+                                setCopyFrom(null);
                                 setSheetOpen(true);
                             }}
                         >
@@ -996,12 +1001,27 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                                                             onClick={() => {
                                                                 setSheetMode('edit');
                                                                 setEditing(row);
+                                                                setCopyFrom(null);
                                                                 setSheetOpen(true);
                                                             }}
                                                         >
                                                             <Pencil />
                                                             Editar
                                                         </DropdownMenuItem>
+                                                        {invoiceActions ? (
+                                                            <DropdownMenuItem
+                                                                className="cursor-pointer"
+                                                                onClick={() => {
+                                                                    setSheetMode('add');
+                                                                    setEditing(null);
+                                                                    setCopyFrom(row);
+                                                                    setSheetOpen(true);
+                                                                }}
+                                                            >
+                                                                <Copy />
+                                                                Duplicar
+                                                            </DropdownMenuItem>
+                                                        ) : null}
                                                         {invoiceActions && row.status === 'draft' && !isPaymentWithoutInvoice(row) ? (
                                                             <DropdownMenuItem
                                                                 className="cursor-pointer"
@@ -1084,6 +1104,7 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                                                             onClick={() => {
                                                                 setSheetMode('view');
                                                                 setEditing(row);
+                                                                setCopyFrom(null);
                                                                 setSheetOpen(true);
                                                             }}
                                                         >
@@ -1165,6 +1186,7 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                 open: sheetOpen,
                 mode: sheetMode,
                 editing,
+                copyFrom,
                 onOpenChange: setSheetOpen,
                 onSubmit: handleSave,
                 onReload: reload,
