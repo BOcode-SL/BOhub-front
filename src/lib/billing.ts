@@ -574,7 +574,7 @@ export async function downloadPaymentInvoice(id: number): Promise<void> {
     URL.revokeObjectURL(url);
 }
 
-export const INVOICE_FILTERS = ['draft', 'issued', 'no_invoice', 'no_number'] as const;
+export const INVOICE_FILTERS = ['draft', 'issued', 'no_invoice', 'no_number', 'all'] as const;
 export type InvoiceFilter = (typeof INVOICE_FILTERS)[number];
 
 export const INVOICE_FILTER_LABELS: Record<InvoiceFilter, string> = {
@@ -582,6 +582,7 @@ export const INVOICE_FILTER_LABELS: Record<InvoiceFilter, string> = {
     issued: 'Emitida',
     no_invoice: 'Sin factura',
     no_number: 'Sin número',
+    all: 'Todos',
 };
 
 export type InvoiceSendPreview = {

@@ -389,7 +389,12 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                         page,
                         perPage,
                         status: filters.status ? urlStatus || undefined : undefined,
-                        invoiceFilter: filters.invoiceFilter ? urlInvoiceFilter || undefined : undefined,
+                        // Income hides drafts by default (planned fixed payments); 'all' shows them.
+                        invoiceFilter: filters.invoiceFilter
+                            ? urlInvoiceFilter === 'all'
+                                ? undefined
+                                : urlInvoiceFilter || 'no_draft'
+                            : undefined,
                         year: filters.year ? yearNum : undefined,
                         month: filters.month ? monthNum : undefined,
                         projectId: filters.project ? projectIdNum : undefined,
@@ -590,7 +595,7 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                                     label="Factura"
                                     fieldClassName="w-full sm:w-auto"
                                     items={[
-                                        { label: 'Todos', value: null },
+                                        { label: 'Sin borradores', value: null },
                                         ...INVOICE_FILTERS.map((f) => ({
                                             label: INVOICE_FILTER_LABELS[f],
                                             value: f,
