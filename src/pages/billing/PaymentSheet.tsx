@@ -269,7 +269,9 @@ export function PaymentSheet({ open, mode, payment, copyFrom, onOpenChange, onSu
         };
     }, [open, mode, payment, copyFrom, lockedProjectId, onOpenChange]);
 
-    const fiscalLocked = isPaymentIssued(form.status);
+    // issued = has number/PDF (not draft); paidLocked = fiscal fields frozen (only when already paid)
+    const issued = isPaymentIssued(form.status);
+    const paidLocked = mode !== 'add' && payment?.status === 'paid';
     const withoutInvoice = isPaymentWithoutInvoice(form) || isPaymentWithoutInvoice(payment);
     const dirty = !hydrating && baseline !== '' && formSnapshot(form) !== baseline;
     const paymentId = mode !== 'add' ? payment?.id : undefined;
@@ -295,7 +297,7 @@ export function PaymentSheet({ open, mode, payment, copyFrom, onOpenChange, onSu
 
     useEffect(() => {
         // Draft → Dompdf; issued con R2 → archivo; issued sin R2 → vacío (salvo file local)
-        const canFetchRemote = Boolean(paymentId) && !attachFile && (!fiscalLocked || archived);
+        const canFetchRemote = Boolean(paymentId) && !attachFile && (!issued || archived);
         if (!open || !canFetchRemote || !paymentId) {
             setRemoteBlobUrl(null);
             setPreviewLoading(false);
@@ -313,7 +315,7 @@ export function PaymentSheet({ open, mode, payment, copyFrom, onOpenChange, onSu
             .catch((err) => {
                 if (cancelled) return;
                 setRemoteBlobUrl(null);
-                if (fiscalLocked) toastError(err);
+                if (issued) toastError(err);
             })
             .finally(() => {
                 if (!cancelled) setPreviewLoading(false);
@@ -322,14 +324,14 @@ export function PaymentSheet({ open, mode, payment, copyFrom, onOpenChange, onSu
             cancelled = true;
             if (objectUrl) URL.revokeObjectURL(objectUrl);
         };
-    }, [open, paymentId, attachFile, fiscalLocked, archived, archive.storageKey]);
+    }, [open, paymentId, attachFile, issued, archived, archive.storageKey]);
 
     async function handleDownloadPdf() {
         if (!paymentId) return;
         setPdfBusy(true);
         try {
             await downloadPaymentInvoice(paymentId);
-            toastSuccess(fiscalLocked ? 'PDF descargado' : 'Borrador PDF descargado');
+            toastSuccess(issued ? 'PDF descargado' : 'Borrador PDF descargado');
         } catch (err) {
             toastError(err);
         } finally {
@@ -434,7 +436,7 @@ export function PaymentSheet({ open, mode, payment, copyFrom, onOpenChange, onSu
             installments.length > 0 || hadInstallments ? { installments } : {};
 
         // post-emit: solo plazos / cobro / notes (+ attach PDF si hay file)
-        if (fiscalLocked) {
+        if (paidLocked) {
             setSaving(true);
             try {
                 if (attachFile && paymentId) {
@@ -475,7 +477,7 @@ export function PaymentSheet({ open, mode, payment, copyFrom, onOpenChange, onSu
                 projectId: lockedProjectId ?? form.projectId ?? null,
                 ivaRate: Number(form.ivaRate) || 0,
                 irpfRate: Number(form.irpfRate) || 0,
-                status: 'draft',
+                status: issued ? (suggested ?? form.status) : 'draft',
                 invoiceMode: form.invoiceMode ?? 'legal',
                 paymentMethod: form.paymentMethod?.toString().trim() || null,
                 invoiceDate: form.invoiceDate?.toString().trim() || null,
@@ -502,10 +504,10 @@ export function PaymentSheet({ open, mode, payment, copyFrom, onOpenChange, onSu
     }
 
     const previewUrl = localBlobUrl ?? remoteBlobUrl;
-    const previewName = attachFile?.name ?? archive.fileName ?? (fiscalLocked ? null : 'Borrador.pdf');
-    const showPreviewPane = Boolean(paymentId) && !(fiscalLocked && withoutInvoice);
+    const previewName = attachFile?.name ?? archive.fileName ?? (issued ? null : 'Borrador.pdf');
+    const showPreviewPane = Boolean(paymentId) && !(issued && withoutInvoice);
     const canDownloadPdf =
-        Boolean(paymentId) && !withoutInvoice && (!fiscalLocked || archived);
+        Boolean(paymentId) && !withoutInvoice && (!issued || archived);
 
     async function handleConfirmWithoutInvoice() {
         if (!paymentId || dirty || confirmNoInvBusy) return;
@@ -550,7 +552,7 @@ export function PaymentSheet({ open, mode, payment, copyFrom, onOpenChange, onSu
                                 fileName={previewName}
                                 loading={previewLoading && !localBlobUrl}
                                 emptyLabel={
-                                    fiscalLocked
+                                    issued
                                         ? 'Adjunta el PDF para verlo en BOhub'
                                         : 'Vista previa del borrador'
                                 }
@@ -594,7 +596,7 @@ export function PaymentSheet({ open, mode, payment, copyFrom, onOpenChange, onSu
                                 items={projects}
                                 allowClear
                                 placeholder="Sin proyecto"
-                                disabled={fiscalLocked}
+                                disabled={paidLocked}
                                 aria-invalid={!!fieldErrors.projectId}
                             />
                         </FormField>
@@ -610,7 +612,7 @@ export function PaymentSheet({ open, mode, payment, copyFrom, onOpenChange, onSu
                         />
                     </FormField>
 
-                    <fieldset className="grid gap-3 rounded-lg border border-border p-3" disabled={fiscalLocked}>
+                    <fieldset className="grid gap-3 rounded-lg border border-border p-3" disabled={paidLocked}>
                         <legend className="px-1 text-sm font-medium text-foreground">Conceptos</legend>
                         {fieldErrors.lines ? (
                             <p className="text-sm text-destructive">{fieldErrors.lines}</p>
@@ -625,7 +627,7 @@ export function PaymentSheet({ open, mode, payment, copyFrom, onOpenChange, onSu
                                 <div key={idx} className="grid gap-2 border-t border-border pt-3 first:border-0 first:pt-0">
                                     <div className="flex items-center justify-between gap-2">
                                         <span className="text-xs text-muted-foreground">Línea {idx + 1}</span>
-                                        {!fiscalLocked && !readOnly ? (
+                                        {!paidLocked && !readOnly ? (
                                             <div className="flex items-center gap-0.5">
                                                 <Button
                                                     type="button"
@@ -666,7 +668,7 @@ export function PaymentSheet({ open, mode, payment, copyFrom, onOpenChange, onSu
                                         <Input
                                             id={`line-${idx}-desc`}
                                             value={line.description}
-                                            disabled={fiscalLocked}
+                                            disabled={paidLocked}
                                             onChange={(e) => updateLine(idx, 'description', e.target.value)}
                                             className="h-8 bg-card text-sm"
                                             aria-invalid={!!fieldErrors[`lines.${idx}.description`]}
@@ -682,7 +684,7 @@ export function PaymentSheet({ open, mode, payment, copyFrom, onOpenChange, onSu
                                                 type="number"
                                                 step="0.01"
                                                 min="0.01"
-                                                disabled={fiscalLocked}
+                                                disabled={paidLocked}
                                                 value={line.quantity}
                                                 onChange={(e) => updateLine(idx, 'quantity', e.target.value)}
                                                 className="h-8 bg-card text-sm"
@@ -697,7 +699,7 @@ export function PaymentSheet({ open, mode, payment, copyFrom, onOpenChange, onSu
                                                 type="number"
                                                 step="0.01"
                                                 min="0"
-                                                disabled={fiscalLocked}
+                                                disabled={paidLocked}
                                                 value={line.unitPrice}
                                                 onChange={(e) => updateLine(idx, 'unitPrice', e.target.value)}
                                                 className="h-8 bg-card text-sm"
@@ -713,7 +715,7 @@ export function PaymentSheet({ open, mode, payment, copyFrom, onOpenChange, onSu
                                                 step="0.01"
                                                 min="0"
                                                 max="100"
-                                                disabled={fiscalLocked}
+                                                disabled={paidLocked}
                                                 value={line.discountPercent ?? '0'}
                                                 onChange={(e) => updateLine(idx, 'discountPercent', e.target.value)}
                                                 className="h-8 bg-card text-sm"
@@ -724,7 +726,7 @@ export function PaymentSheet({ open, mode, payment, copyFrom, onOpenChange, onSu
                                 </div>
                             );
                         })}
-                        {!fiscalLocked && !readOnly ? (
+                        {!paidLocked && !readOnly ? (
                             <Button type="button" variant="outline" size="sm" onClick={addLine} className="w-full">
                                 <Plus />
                                 Añadir concepto
@@ -740,7 +742,7 @@ export function PaymentSheet({ open, mode, payment, copyFrom, onOpenChange, onSu
                                 step="0.01"
                                 min={0}
                                 max={100}
-                                disabled={fiscalLocked}
+                                disabled={paidLocked}
                                 value={form.ivaRate}
                                 onChange={(e) => setField('ivaRate', e.target.value)}
                                 aria-invalid={!!fieldErrors.ivaRate}
@@ -754,7 +756,7 @@ export function PaymentSheet({ open, mode, payment, copyFrom, onOpenChange, onSu
                                 step="0.01"
                                 min={0}
                                 max={100}
-                                disabled={fiscalLocked}
+                                disabled={paidLocked}
                                 value={form.irpfRate}
                                 onChange={(e) => setField('irpfRate', e.target.value)}
                                 aria-invalid={!!fieldErrors.irpfRate}
@@ -772,7 +774,7 @@ export function PaymentSheet({ open, mode, payment, copyFrom, onOpenChange, onSu
 
                     <div className="grid grid-cols-2 gap-3">
                         <FormField id="pay-status" label="Estado" error={fieldErrors.status}>
-                            {fiscalLocked ? (
+                            {issued ? (
                                 <AppSelect
                                     id="pay-status"
                                     items={ISSUED_STATUSES.map((status) => ({
@@ -794,13 +796,13 @@ export function PaymentSheet({ open, mode, payment, copyFrom, onOpenChange, onSu
                         </FormField>
                         <FormField
                             id="pay-inv-date"
-                            label={fiscalLocked ? 'Fecha factura' : 'Fecha factura (hoy al emitir)'}
+                            label={issued ? 'Fecha factura' : 'Fecha factura (hoy al emitir)'}
                             error={fieldErrors.invoiceDate}
                         >
                             <Input
                                 id="pay-inv-date"
                                 type="date"
-                                disabled={fiscalLocked}
+                                disabled={paidLocked}
                                 value={form.invoiceDate ?? ''}
                                 onChange={(e) => setField('invoiceDate', e.target.value)}
                                 aria-invalid={!!fieldErrors.invoiceDate}
@@ -809,7 +811,7 @@ export function PaymentSheet({ open, mode, payment, copyFrom, onOpenChange, onSu
                         </FormField>
                     </div>
 
-                    {!fiscalLocked ? (
+                    {!issued ? (
                         <FormField id="pay-inv-mode" label="Tipo de cobro" error={fieldErrors.invoiceMode}>
                             <AppSelect
                                 id="pay-inv-mode"
@@ -824,7 +826,7 @@ export function PaymentSheet({ open, mode, payment, copyFrom, onOpenChange, onSu
                         </FormField>
                     ) : null}
 
-                    {fiscalLocked && (
+                    {issued && (
                         <FormField id="pay-inv-num" label={withoutInvoice ? 'Factura' : 'Nº factura'}>
                             <Input
                                 id="pay-inv-num"
@@ -902,7 +904,7 @@ export function PaymentSheet({ open, mode, payment, copyFrom, onOpenChange, onSu
                         </Button>
                     </fieldset>
 
-                    {fiscalLocked && !readOnly && !withoutInvoice ? (
+                    {issued && !readOnly && !withoutInvoice ? (
                         <FormField
                             id="pay-file"
                             label={archived ? 'PDF factura' : 'Adjuntar PDF (obligatorio para export)'}
@@ -953,10 +955,10 @@ export function PaymentSheet({ open, mode, payment, copyFrom, onOpenChange, onSu
                             onClick={() => void handleDownloadPdf()}
                         >
                             <Download />
-                            {fiscalLocked ? 'Descargar PDF' : 'Vista borrador PDF'}
+                            {issued ? 'Descargar PDF' : 'Vista borrador PDF'}
                         </Button>
                     ) : null}
-                    {paymentId && fiscalLocked && onSendInvoice && !withoutInvoice ? (
+                    {paymentId && issued && onSendInvoice && !withoutInvoice ? (
                         <Button
                             type="button"
                             variant="outline"
@@ -971,7 +973,7 @@ export function PaymentSheet({ open, mode, payment, copyFrom, onOpenChange, onSu
                             Enviar al cliente
                         </Button>
                     ) : null}
-                    {!readOnly && paymentId && !fiscalLocked ? (
+                    {!readOnly && paymentId && !issued ? (
                         <div className="flex flex-col gap-1">
                             {invoiceMode === 'none' ? (
                                 <Button
