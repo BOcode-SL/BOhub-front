@@ -1,7 +1,7 @@
 import { request, requestFormData, apiErrorMessage, ensureCsrf, getBaseUrl, ApiError } from './api';
 import type { EmailMessage, EmailTemplate } from './emails';
 
-export const LEDGER_STATUSES = ['draft', 'pending', 'paid', 'partially_paid'] as const;
+export const LEDGER_STATUSES = ['draft', 'review', 'pending', 'paid', 'partially_paid'] as const;
 
 export const PAYMENT_METHODS = [
     'Transferencia Bancaria',
@@ -18,11 +18,13 @@ export const LEDGER_STATUS_LABELS: Record<LedgerStatus, string> = {
     pending: 'Pendiente',
     paid: 'Pagado',
     partially_paid: 'Pago parcial',
+    review: 'En revisión',
 };
 
 /** Soft badge tints for dark BOcode UI (ledger tables). */
 export const LEDGER_STATUS_BADGE_CLASS: Record<LedgerStatus, string> = {
     draft: 'border-transparent bg-muted text-muted-foreground',
+    review: 'border-transparent bg-orange-500/20 text-orange-300',
     pending: 'border-transparent bg-amber-500/20 text-amber-300',
     paid: 'border-transparent bg-emerald-500/20 text-emerald-300',
     partially_paid: 'border-transparent bg-sky-500/20 text-sky-300',

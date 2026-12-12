@@ -390,7 +390,7 @@ export function ExpenseSheet({ open, mode, expense, onOpenChange, onSubmit, lock
 
     function suggestStatus(): LedgerStatus | undefined {
         const rows = (form.installments ?? []).filter((i) => i.amount && Number(i.amount) > 0);
-        if (rows.length === 0 || form.status === 'draft') return undefined;
+        if (rows.length === 0 || form.status === 'draft' || form.status === 'review') return undefined;
         const total = Number(totalInput) || 0;
         const sum = rows.reduce((acc, i) => acc + (Number(i.amount) || 0), 0);
         if (sum >= total) return 'paid';
@@ -547,6 +547,20 @@ export function ExpenseSheet({ open, mode, expense, onOpenChange, onSubmit, lock
                                 className="flex flex-1 flex-col gap-5 overflow-y-auto px-4 pb-4 pt-4"
                                 onSubmit={(e) => void handleSubmit(e)}
                             >
+                                {form.status === 'review' ? (
+                                    <div className="flex items-center justify-between gap-3 rounded-md border border-orange-500/30 bg-orange-500/10 p-3 text-sm text-orange-200">
+                                        <span>Importado por email: revisa los datos extraídos por IA antes de confirmar.</span>
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            disabled={readOnly}
+                                            onClick={() => setField('status', 'pending')}
+                                        >
+                                            Confirmar
+                                        </Button>
+                                    </div>
+                                ) : null}
                                 {fileField}
                                 <fieldset
                                     disabled={readOnly || ocrLoading}

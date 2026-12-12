@@ -580,7 +580,7 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                                     fieldClassName="w-full sm:w-auto"
                                     items={[
                                         { label: 'Todos', value: null },
-                                        ...LEDGER_STATUSES.map((status) => ({
+                                        ...LEDGER_STATUSES.filter((s) => s !== 'review' || !filters.invoiceFilter).map((status) => ({
                                             label: LEDGER_STATUS_LABELS[status],
                                             value: status,
                                         })),
