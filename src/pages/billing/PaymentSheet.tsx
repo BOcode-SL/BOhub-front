@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useState, type FormEvent } from 'react';
-import { ArrowDown, ArrowUp, Download, FileWarning, Mail, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, BellRing, Download, FileWarning, Mail, Plus, Trash2 } from 'lucide-react';
 import { AppSelect } from '@/components/app-select';
 import { EntitySelect } from '@/components/entity-select';
 import { FormField } from '@/components/form-field';
@@ -154,9 +154,11 @@ type Props = {
     onEmitted?: (payment: Payment) => void;
     /** Open parent SendInvoiceDialog (issued only) */
     onSendInvoice?: () => void;
+    /** Open parent reminder dialog (sent + unpaid only) */
+    onSendReminder?: () => void;
 };
 
-export function PaymentSheet({ open, mode, payment, copyFrom, onOpenChange, onSubmit, lockedProjectId, onEmitted, onSendInvoice }: Props) {
+export function PaymentSheet({ open, mode, payment, copyFrom, onOpenChange, onSubmit, lockedProjectId, onEmitted, onSendInvoice, onSendReminder }: Props) {
     const readOnly = mode === 'view';
     const [form, setForm] = useState<PaymentInput>(empty);
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -971,6 +973,21 @@ export function PaymentSheet({ open, mode, payment, copyFrom, onOpenChange, onSu
                         >
                             <Mail />
                             Enviar al cliente
+                        </Button>
+                    ) : null}
+                    {paymentId && issued && onSendReminder && !withoutInvoice ? (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className="cursor-pointer"
+                            disabled={hydrating}
+                            onClick={() => {
+                                onOpenChange(false);
+                                onSendReminder();
+                            }}
+                        >
+                            <BellRing />
+                            Recordatorio de pago
                         </Button>
                     ) : null}
                     {!readOnly && paymentId && !issued ? (

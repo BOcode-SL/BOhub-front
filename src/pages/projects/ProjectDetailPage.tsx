@@ -25,6 +25,7 @@ import {
     deletePayment,
     downloadPaymentInvoice,
     formatMoney,
+    canRemindPayment,
     isPaymentIssued,
     listExpenses,
     listPayments,
@@ -224,6 +225,7 @@ export function ProjectDetailPage() {
     const [ledgerDeleting, setLedgerDeleting] = useState(false);
     const [emitPaymentTarget, setEmitPaymentTarget] = useState<Payment | null>(null);
     const [sendInvoicePayment, setSendInvoicePayment] = useState<Payment | null>(null);
+    const [reminderPayment, setReminderPayment] = useState<Payment | null>(null);
 
     usePageCrumb(project?.name);
 
@@ -1463,6 +1465,11 @@ export function ProjectDetailPage() {
                         ? () => setSendInvoicePayment(editingPayment)
                         : undefined
                 }
+                onSendReminder={
+                    editingPayment && canRemindPayment(editingPayment)
+                        ? () => setReminderPayment(editingPayment)
+                        : undefined
+                }
             />
             <EmitPaymentDialog
                 open={Boolean(emitPaymentTarget)}
@@ -1483,6 +1490,18 @@ export function ProjectDetailPage() {
                 }}
                 onSent={() => {
                     setSendInvoicePayment(null);
+                    void loadBilling();
+                }}
+            />
+            <SendInvoiceDialog
+                kind="reminder"
+                open={Boolean(reminderPayment)}
+                payment={reminderPayment}
+                onOpenChange={(o) => {
+                    if (!o) setReminderPayment(null);
+                }}
+                onSent={() => {
+                    setReminderPayment(null);
                     void loadBilling();
                 }}
             />

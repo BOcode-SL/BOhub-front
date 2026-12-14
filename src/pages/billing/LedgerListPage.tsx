@@ -6,6 +6,7 @@ import {
     CircleCheck,
     Copy,
     Download,
+    BellRing,
     Eye,
     FileWarning,
     Mail,
@@ -36,6 +37,7 @@ import {
     downloadPayrollFile,
     downloadPaymentInvoice,
     formatMoney,
+    canRemindPayment,
     isPaymentIssued,
     isPaymentWithoutInvoice,
     type InvoiceFilter,
@@ -187,6 +189,7 @@ export type LedgerListConfig<TRow extends LedgerRowBase, TInput> = {
         onSubmit: (data: TInput) => Promise<void>;
         onReload: () => void;
         onSendInvoice?: () => void;
+    onSendReminder?: () => void;
     }) => ReactNode;
 };
 
@@ -218,6 +221,8 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
     const [emitTarget, setEmitTarget] = useState<TRow | null>(null);
     const [confirmNoInvTarget, setConfirmNoInvTarget] = useState<TRow | null>(null);
     const [sendTarget, setSendTarget] = useState<TRow | null>(null);
+    const [reminderTarget, setReminderTarget] = useState<TRow | null>(null);
+    const asPayment = (r: TRow) => r as unknown as Payment;
     const [pdfBusyId, setPdfBusyId] = useState<number | null>(null);
     const [projectOptions, setProjectOptions] = useState<{ id: number; name: string }[]>([]);
     const [clientOptions, setClientOptions] = useState<{ id: number; name: string }[]>([]);
@@ -1089,6 +1094,18 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                                                                 Enviar al cliente
                                                             </DropdownMenuItem>
                                                         ) : null}
+                                                        {invoiceActions && canRemindPayment(asPayment(row)) ? (
+                                                            <DropdownMenuItem
+                                                                className="cursor-pointer"
+                                                                onClick={() => setReminderTarget(row)}
+                                                            >
+                                                                <BellRing />
+                                                                Recordatorio de pago
+                                                                {asPayment(row).reminderSentAt
+                                                                    ? ` (último ${new Date(asPayment(row).reminderSentAt as string).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' })})`
+                                                                    : ''}
+                                                            </DropdownMenuItem>
+                                                        ) : null}
                                                         {(!invoiceActions ||
                                                             row.status === 'draft' ||
                                                             isPaymentWithoutInvoice(row)) && (
@@ -1202,6 +1219,10 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                     !isPaymentWithoutInvoice(editing)
                         ? () => setSendTarget(editing)
                         : undefined,
+                onSendReminder:
+                    invoiceActions && editing && canRemindPayment(asPayment(editing))
+                        ? () => setReminderTarget(editing)
+                        : undefined,
             })}
 
             {invoiceActions ? (
@@ -1241,6 +1262,21 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                     }}
                     onSent={() => {
                         setSendTarget(null);
+                        reload();
+                    }}
+                />
+            ) : null}
+
+            {invoiceActions ? (
+                <SendInvoiceDialog
+                    kind="reminder"
+                    open={Boolean(reminderTarget)}
+                    payment={(reminderTarget as Payment | null) ?? null}
+                    onOpenChange={(o) => {
+                        if (!o) setReminderTarget(null);
+                    }}
+                    onSent={() => {
+                        setReminderTarget(null);
                         reload();
                     }}
                 />

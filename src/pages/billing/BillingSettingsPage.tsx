@@ -1,27 +1,26 @@
 import { Building2 } from 'lucide-react';
-import { useDeferredValue, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { FormField } from '@/components/form-field';
 import { ListPageShell } from '@/components/list-page-shell';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Textarea } from '@/components/ui/textarea';
 import { ApiError, flattenFieldErrors } from '@/lib/api';
 import {
     getInvoiceEmailTemplate,
     getInvoiceSettings,
+    getPaymentReminderTemplate,
     previewNextInvoiceNumber,
     updateInvoiceEmailTemplate,
+    updatePaymentReminderTemplate,
     updateInvoiceSettings,
     type InvoiceSettingsInput,
 } from '@/lib/billing';
-import { detectVariables, substituteVars, type EmailTemplate } from '@/lib/emails';
 import { toastError, toastSuccess } from '@/lib/toast';
 import { BillingTabs } from '@/pages/billing/BillingTabs';
-import { EmailHtmlPane } from '@/pages/emails/EmailHtmlPane';
+import { EmailTemplateEditor } from '@/pages/billing/EmailTemplateEditor';
 import { cn } from '@/lib/utils';
 
 const empty: InvoiceSettingsInput = {
@@ -50,17 +49,38 @@ const SAMPLE_EMAIL_VARS: Record<string, string> = {
 };
 
 const EMAIL_VAR_KEYS = ['CLIENT_NAME', 'INVOICE_NUMBER', 'INVOICE_DATE', 'TOTAL', 'PROJECT_NAME'] as const;
-const TEMPLATE_NAME = 'Factura — envío al cliente';
+const REMINDER_VAR_KEYS = [...EMAIL_VAR_KEYS, 'PENDING_AMOUNT'] as const;
+
+const EDITORS = {
+    email: {
+        title: 'Email al cliente',
+        templateName: 'Factura — envío al cliente',
+        varKeys: EMAIL_VAR_KEYS,
+        sampleVars: SAMPLE_EMAIL_VARS,
+        load: getInvoiceEmailTemplate,
+        save: updateInvoiceEmailTemplate,
+    },
+    recordatorio: {
+        title: 'Recordatorio de pago',
+        templateName: 'Factura — recordatorio de pago',
+        varKeys: REMINDER_VAR_KEYS,
+        sampleVars: { ...SAMPLE_EMAIL_VARS, PENDING_AMOUNT: '1.210,00 €' },
+        load: getPaymentReminderTemplate,
+        save: updatePaymentReminderTemplate,
+    },
+};
 
 const SECTIONS = [
     { id: 'factura', label: 'Datos de factura' },
     { id: 'email', label: 'Email al cliente' },
+    { id: 'recordatorio', label: 'Recordatorio de pago' },
 ] as const;
 
 type Section = (typeof SECTIONS)[number]['id'];
 
 function sectionFromSearch(searchParams: URLSearchParams): Section {
-    return searchParams.get('section') === 'email' ? 'email' : 'factura';
+    const s = searchParams.get('section');
+    return s === 'email' || s === 'recordatorio' ? s : 'factura';
 }
 
 function formFromSettings(
@@ -117,28 +137,9 @@ export function BillingSettingsPage() {
     const [saving, setSaving] = useState(false);
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
-    const [emailTpl, setEmailTpl] = useState<EmailTemplate | null>(null);
-    const [emailDesc, setEmailDesc] = useState('');
-    const [emailSubject, setEmailSubject] = useState('');
-    const [emailHtml, setEmailHtml] = useState('');
-    const [emailVars, setEmailVars] = useState<string[]>([]);
-    const [emailSaving, setEmailSaving] = useState(false);
-    const [emailErrors, setEmailErrors] = useState<Record<string, string>>({});
-
     const nextPreview = useMemo(
         () => previewNextInvoiceNumber(form.numberPrefix || '{year}-', Number(form.nextSequence) || 1),
         [form.numberPrefix, form.nextSequence],
-    );
-
-    const deferredHtml = useDeferredValue(emailHtml);
-    const deferredSubject = useDeferredValue(emailSubject);
-    const emailPreviewHtml = useMemo(
-        () => substituteVars(deferredHtml, SAMPLE_EMAIL_VARS),
-        [deferredHtml],
-    );
-    const emailPreviewSubject = useMemo(
-        () => substituteVars(deferredSubject, SAMPLE_EMAIL_VARS),
-        [deferredSubject],
     );
 
     useEffect(() => {
@@ -146,15 +147,10 @@ export function BillingSettingsPage() {
         (async () => {
             setLoading(true);
             try {
-                const [s, tpl] = await Promise.all([getInvoiceSettings(), getInvoiceEmailTemplate()]);
+                const s = await getInvoiceSettings();
                 if (cancelled) return;
                 setForm(formFromSettings(s));
                 setReadyToEmit(s.readyToEmit ?? true);
-                setEmailTpl(tpl);
-                setEmailDesc(tpl.description ?? '');
-                setEmailSubject(tpl.subject);
-                setEmailHtml(tpl.htmlBody ?? '');
-                setEmailVars(tpl.variables ?? detectVariables(tpl.htmlBody ?? '', tpl.subject));
             } catch (err) {
                 if (!cancelled) toastError(err);
             } finally {
@@ -182,26 +178,6 @@ export function BillingSettingsPage() {
     function setField<K extends keyof InvoiceSettingsInput>(key: K, value: InvoiceSettingsInput[K]) {
         setForm((prev) => ({ ...prev, [key]: value }));
         clearFieldError(String(key));
-    }
-
-    function clearEmailError(key: string) {
-        setEmailErrors((prev) => {
-            if (!prev[key]) return prev;
-            const { [key]: _, ...rest } = prev;
-            return rest;
-        });
-    }
-
-    function onEmailHtmlChange(value: string) {
-        setEmailHtml(value);
-        setEmailVars(detectVariables(value, emailSubject));
-        clearEmailError('htmlBody');
-    }
-
-    function onEmailSubjectChange(value: string) {
-        setEmailSubject(value);
-        setEmailVars(detectVariables(emailHtml, value));
-        clearEmailError('subject');
     }
 
     async function onSubmit(e: FormEvent) {
@@ -238,44 +214,10 @@ export function BillingSettingsPage() {
         }
     }
 
-    async function onSaveEmailTemplate(e: FormEvent) {
-        e.preventDefault();
-        if (!emailSubject.trim()) {
-            setEmailErrors({ subject: 'El asunto es obligatorio.' });
-            return;
-        }
-        if (!emailHtml.trim()) {
-            setEmailErrors({ htmlBody: 'El HTML es obligatorio.' });
-            return;
-        }
-        setEmailSaving(true);
-        setEmailErrors({});
-        try {
-            const saved = await updateInvoiceEmailTemplate({
-                subject: emailSubject.trim(),
-                htmlBody: emailHtml,
-                description: emailDesc.trim() || null,
-            });
-            setEmailTpl(saved);
-            setEmailDesc(saved.description ?? '');
-            setEmailSubject(saved.subject);
-            setEmailHtml(saved.htmlBody ?? '');
-            setEmailVars(saved.variables ?? []);
-            toastSuccess('Plantilla de email guardada');
-        } catch (err) {
-            if (err instanceof ApiError && err.fieldErrors) {
-                setEmailErrors(flattenFieldErrors(err.fieldErrors));
-            }
-            toastError(err);
-        } finally {
-            setEmailSaving(false);
-        }
-    }
-
     return (
         <ListPageShell
             title="Configuración"
-            description="Datos del emisor, IBAN, numeración y plantilla de email al cliente."
+            description="Datos del emisor, IBAN, numeración y plantillas de email al cliente."
             icon={Building2}
             above={<BillingTabs />}
         >
@@ -491,98 +433,7 @@ export function BillingSettingsPage() {
                             </div>
                         </form>
                     ) : (
-                        <form className="grid w-full gap-6" noValidate onSubmit={(e) => void onSaveEmailTemplate(e)}>
-                            <div className="grid gap-4 lg:grid-cols-2 lg:items-end">
-                                <div className="grid gap-2">
-                                    <p className="text-sm font-medium text-foreground">Email al cliente</p>
-                                    <p className="text-xs text-muted-foreground">
-                                        Plantilla: {emailTpl?.name ?? TEMPLATE_NAME}
-                                    </p>
-                                    <div className="flex flex-wrap gap-1.5">
-                                        {EMAIL_VAR_KEYS.map((v) => (
-                                            <span
-                                                key={v}
-                                                className="rounded-md bg-muted px-2 py-0.5 font-mono text-xs text-foreground"
-                                            >
-                                                [{v}]
-                                            </span>
-                                        ))}
-                                    </div>
-                                </div>
-                                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-                                    <FormField id="inv-email-desc" label="Descripción" error={emailErrors.description}>
-                                        <Input
-                                            id="inv-email-desc"
-                                            maxLength={500}
-                                            value={emailDesc}
-                                            onChange={(e) => {
-                                                setEmailDesc(e.target.value);
-                                                clearEmailError('description');
-                                            }}
-                                            aria-invalid={!!emailErrors.description}
-                                        />
-                                    </FormField>
-                                    <FormField id="inv-email-subject" label="Asunto" error={emailErrors.subject}>
-                                        <Input
-                                            id="inv-email-subject"
-                                            required
-                                            maxLength={200}
-                                            value={emailSubject}
-                                            onChange={(e) => onEmailSubjectChange(e.target.value)}
-                                            aria-invalid={!!emailErrors.subject}
-                                        />
-                                    </FormField>
-                                </div>
-                            </div>
-
-                            <div className="grid min-h-[320px] gap-6 lg:h-[800px] lg:max-h-[80vh] lg:grid-cols-2 lg:items-stretch">
-                                <FormField
-                                    id="inv-email-html"
-                                    label="HTML"
-                                    error={emailErrors.htmlBody}
-                                    className="flex h-full min-h-0 flex-col"
-                                >
-                                    <Textarea
-                                        id="inv-email-html"
-                                        required
-                                        value={emailHtml}
-                                        onChange={(e) => onEmailHtmlChange(e.target.value)}
-                                        className="min-h-[320px] flex-1 resize-none font-mono text-xs lg:min-h-0"
-                                        aria-invalid={!!emailErrors.htmlBody}
-                                    />
-                                </FormField>
-                                <div className="flex min-h-[320px] min-w-0 flex-col lg:min-h-0">
-                                    <EmailHtmlPane
-                                        html={emailPreviewHtml}
-                                        subject={emailPreviewSubject}
-                                        className="h-full min-h-0 flex-1 shadow-lg"
-                                    />
-                                </div>
-                            </div>
-
-                            <div className="flex flex-wrap items-end justify-between gap-4">
-                                <div className="space-y-2">
-                                    <Label>Variables detectadas</Label>
-                                    <div className="flex flex-wrap gap-1.5">
-                                        {emailVars.length === 0 ? (
-                                            <span className="text-xs text-muted-foreground">Ninguna</span>
-                                        ) : (
-                                            emailVars.map((v) => (
-                                                <span
-                                                    key={v}
-                                                    className="rounded-md bg-muted px-2 py-0.5 font-mono text-xs text-foreground"
-                                                >
-                                                    [{v}]
-                                                </span>
-                                            ))
-                                        )}
-                                    </div>
-                                </div>
-                                <Button type="submit" disabled={emailSaving} className="w-full cursor-pointer sm:w-auto">
-                                    {emailSaving ? 'Guardando…' : 'Guardar plantilla'}
-                                </Button>
-                            </div>
-                        </form>
+                        <EmailTemplateEditor key={section} {...EDITORS[section]} />
                     )}
                 </div>
             )}

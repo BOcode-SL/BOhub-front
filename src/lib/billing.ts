@@ -71,6 +71,9 @@ export type Payment = {
     /** First payment line (+N). List column Concepto. */
     concept?: string | null;
     invoiceNumber: string | null;
+    /** ISO: última vez que se envió la factura / el recordatorio de pago por email */
+    invoiceSentAt?: string | null;
+    reminderSentAt?: string | null;
     /** legal = factura; none = cobro sin factura */
     invoiceMode?: InvoiceMode;
     invoiceUrl: string | null;
@@ -506,6 +509,17 @@ export function isPaymentWithoutInvoice(
     return p?.invoiceMode === 'none';
 }
 
+/** Recordatorio de pago: factura ya enviada por email y todavía sin cobrar del todo. */
+export function canRemindPayment(
+    p: Pick<Payment, 'status' | 'invoiceMode' | 'invoiceSentAt'> | null | undefined,
+): boolean {
+    return (
+        !!p?.invoiceSentAt &&
+        !isPaymentWithoutInvoice(p) &&
+        (p.status === 'pending' || p.status === 'partially_paid')
+    );
+}
+
 /** Attach / replace invoice file on R2 (non-draft only). */
 export async function attachPaymentInvoice(id: number, file: File): Promise<Payment> {
     const fd = new FormData();
@@ -608,6 +622,17 @@ export async function previewInvoiceSend(id: number): Promise<InvoiceSendPreview
 
 export async function sendInvoice(id: number, input: InvoiceSendInput = {}): Promise<EmailMessage> {
     return request<EmailMessage>(`/api/payments/${id}/send-invoice`, {
+        method: 'POST',
+        body: input,
+    });
+}
+
+export async function previewPaymentReminder(id: number): Promise<InvoiceSendPreview> {
+    return request<InvoiceSendPreview>(`/api/payments/${id}/payment-reminder-preview`);
+}
+
+export async function sendPaymentReminder(id: number, input: InvoiceSendInput = {}): Promise<EmailMessage> {
+    return request<EmailMessage>(`/api/payments/${id}/send-payment-reminder`, {
         method: 'POST',
         body: input,
     });
@@ -983,6 +1008,21 @@ export async function updateInvoiceSettings(body: InvoiceSettingsInput): Promise
 
 export async function getInvoiceEmailTemplate(): Promise<EmailTemplate> {
     return request<EmailTemplate>('/api/billing/invoice-email-template');
+}
+
+export async function getPaymentReminderTemplate(): Promise<EmailTemplate> {
+    return request<EmailTemplate>('/api/billing/payment-reminder-template');
+}
+
+export async function updatePaymentReminderTemplate(input: {
+    subject: string;
+    htmlBody: string;
+    description?: string | null;
+}): Promise<EmailTemplate> {
+    return request<EmailTemplate>('/api/billing/payment-reminder-template', {
+        method: 'PUT',
+        body: input,
+    });
 }
 
 export async function updateInvoiceEmailTemplate(input: {

@@ -18,7 +18,9 @@ import {
     formatMoney,
     isPaymentIssued,
     previewInvoiceSend,
+    previewPaymentReminder,
     sendInvoice,
+    sendPaymentReminder,
     type InvoiceSendPreview,
     type Payment,
 } from '@/lib/billing';
@@ -32,10 +34,13 @@ type Props = {
     payment: Payment | null;
     onOpenChange: (open: boolean) => void;
     onSent?: () => void;
+    /** reminder = recordatorio de pago (factura ya enviada, pendiente de cobro) */
+    kind?: 'invoice' | 'reminder';
 };
 
 /** Envío factura emitida: preview API + doble confirmación (checkbox). PDF lo adjunta el server (R2). */
-export function SendInvoiceDialog({ open, payment, onOpenChange, onSent }: Props) {
+export function SendInvoiceDialog({ open, payment, onOpenChange, onSent, kind = 'invoice' }: Props) {
+    const reminder = kind === 'reminder';
     const [loading, setLoading] = useState(false);
     const [sending, setSending] = useState(false);
     const [confirmed, setConfirmed] = useState(false);
@@ -56,7 +61,7 @@ export function SendInvoiceDialog({ open, payment, onOpenChange, onSent }: Props
         setLoading(true);
         let cancelled = false;
 
-        void previewInvoiceSend(payment.id)
+        void (reminder ? previewPaymentReminder : previewInvoiceSend)(payment.id)
             .then((data) => {
                 if (cancelled) return;
                 setPreview(data);
@@ -79,7 +84,7 @@ export function SendInvoiceDialog({ open, payment, onOpenChange, onSent }: Props
         return () => {
             cancelled = true;
         };
-    }, [open, payment, onOpenChange]);
+    }, [open, payment, onOpenChange, reminder]);
 
     function handleOpenChange(next: boolean) {
         if (sending) return;
@@ -119,12 +124,17 @@ export function SendInvoiceDialog({ open, payment, onOpenChange, onSent }: Props
 
         setSending(true);
         try {
-            await sendInvoice(payment.id, {
+            const message = await (reminder ? sendPaymentReminder : sendInvoice)(payment.id, {
                 to: to.trim(),
                 cc: cc.trim() || null,
                 variables: vars,
             });
-            toastSuccess(`Factura enviada a ${to.trim()}`);
+            // El server responde 201 aunque el SMTP falle (mensaje en estado failed).
+            if (message.status === 'failed') {
+                toastError(new Error(message.errorMessage || 'No se pudo enviar el email (SMTP).'));
+                return;
+            }
+            toastSuccess(`${reminder ? 'Recordatorio' : 'Factura'} enviado a ${to.trim()}`);
             setConfirmed(false);
             onOpenChange(false);
             onSent?.();
@@ -166,9 +176,11 @@ export function SendInvoiceDialog({ open, payment, onOpenChange, onSent }: Props
                         )}
                     >
                         <FormPanelHeader>
-                            <FormPanelTitle>Enviar factura al cliente</FormPanelTitle>
+                            <FormPanelTitle>{reminder ? 'Recordatorio de pago al cliente' : 'Enviar factura al cliente'}</FormPanelTitle>
                             <FormPanelDescription>
-                                Se adjuntará el PDF archivado. Confirma el destinatario antes de enviar.
+                                {reminder
+                                    ? 'Se adjuntará de nuevo el PDF de la factura. Confirma el destinatario antes de enviar.'
+                                    : 'Se adjuntará el PDF archivado. Confirma el destinatario antes de enviar.'}
                             </FormPanelDescription>
                         </FormPanelHeader>
 
@@ -202,9 +214,9 @@ export function SendInvoiceDialog({ open, payment, onOpenChange, onSent }: Props
                                         </div>
                                     </dl>
 
-                                    {(fieldErrors['client.email'] || fieldErrors.status || fieldErrors.issuer) && (
+                                    {(fieldErrors['client.email'] || fieldErrors.status || fieldErrors.issuer || fieldErrors.invoiceSent) && (
                                         <p className="text-sm text-destructive">
-                                            {fieldErrors['client.email'] || fieldErrors.status || fieldErrors.issuer}
+                                            {fieldErrors['client.email'] || fieldErrors.status || fieldErrors.issuer || fieldErrors.invoiceSent}
                                         </p>
                                     )}
 
@@ -254,7 +266,7 @@ export function SendInvoiceDialog({ open, payment, onOpenChange, onSent }: Props
                                         />
                                         <span>
                                             <Label className="cursor-pointer font-normal">
-                                                Confirmo enviar la factura a {to.trim() || '…'}
+                                                Confirmo enviar {reminder ? 'el recordatorio' : 'la factura'} a {to.trim() || '…'}
                                             </Label>
                                         </span>
                                     </label>
@@ -275,7 +287,7 @@ export function SendInvoiceDialog({ open, payment, onOpenChange, onSent }: Props
                                         className="cursor-pointer"
                                         disabled={!confirmed || sending || !to.trim()}
                                     >
-                                        {sending ? 'Enviando…' : 'Enviar factura'}
+                                        {sending ? 'Enviando…' : reminder ? 'Enviar recordatorio' : 'Enviar factura'}
                                     </Button>
                                 </FormPanelFooter>
                             </form>
