@@ -69,7 +69,7 @@ src/
 
 Legacy: `/app` → `/dashboard`. Post-login: `billing`/`accountant` → `/dashboard/billing`; resto → `/dashboard`.
 
-Roles: `admin` | `employee` | `billing` | `accountant` (Gestoría: billing en solo lectura, sin Configuración, sin pestañas `BillingTabs`; sidebar propio `accountantItems` = Inicio (→ `/dashboard/billing`), Ingresos, Gastos, Nóminas; `LedgerListPage` usa el modo `view` de los sheets cuando `!canMutate`; guard `BillingWriteRoute` para `/billing/settings`).
+Roles: `admin` | `employee` | `billing` | `accountant` (Gestoría: billing en solo lectura, sin Configuración, sin pestañas `BillingTabs`; sidebar = `billingMobileItems` (Resumen, Ingresos, Gastos, Nóminas); `LedgerListPage` usa el modo `view` de los sheets cuando `!canMutate`; guard `BillingWriteRoute` para `/billing/settings`).
 
 Auth: Sanctum **SPA session cookie** (httpOnly) via `credentials: 'include'` + CSRF (`/sanctum/csrf-cookie`, `X-XSRF-TOKEN`) in `lib/api.ts`. No `bohub_token` / Bearer. After API cutover, users must re-login.
 

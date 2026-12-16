@@ -266,14 +266,19 @@ function MonthChart({
     months: Array<{ month: number; gross: string; pending: string; payroll: string; expenses: string }>;
 }) {
     const chartData = useMemo(() => {
-        return months.map((m) => ({
-            month: MONTH_LABELS[m.month - 1] || String(m.month),
-            bruto: Number(m.gross),
-            pendiente: Number(m.pending),
-            nominas: Number(m.payroll),
-            gastos: Number(m.expenses),
-        }));
-    }, [months]);
+        // El back devuelve los 12 meses (fuera del trimestre a cero): se pintan solo los del trimestre elegido.
+        const first = quarter === 'all' ? 1 : (quarter - 1) * 3 + 1;
+        const last = quarter === 'all' ? 12 : first + 2;
+        return months
+            .filter((m) => m.month >= first && m.month <= last)
+            .map((m) => ({
+                month: MONTH_LABELS[m.month - 1] || String(m.month),
+                bruto: Number(m.gross),
+                pendiente: Number(m.pending),
+                nominas: Number(m.payroll),
+                gastos: Number(m.expenses),
+            }));
+    }, [months, quarter]);
 
     const chartConfig: ChartConfig = {
         bruto: { label: 'Bruto', color: '#ccff00' },

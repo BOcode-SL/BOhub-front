@@ -109,14 +109,6 @@ export const featureItems: NavItem[] = [
     },
 ];
 
-/** Sidebar de la gestoría: sin pestañas de Facturación, cada sección va directa en el menú. */
-export const accountantItems: NavItem[] = [
-    { title: 'Inicio', url: '/dashboard/billing', icon: Home, end: true },
-    { title: 'Ingresos', url: '/dashboard/billing/income', icon: TrendingUp },
-    { title: 'Gastos', url: '/dashboard/billing/expenses', icon: TrendingDown },
-    { title: 'Nóminas', url: '/dashboard/billing/payrolls', icon: Banknote },
-];
-
 export const accountItems: NavItem[] = [
     {
         title: 'Usuarios',
@@ -126,7 +118,7 @@ export const accountItems: NavItem[] = [
     },
 ];
 
-/** Bottom bar billing: 4 tabs + Menú */
+/** Billing: bottom bar móvil (4 tabs + Menú) y sidebar de la gestoría (sin pestañas) */
 export const billingMobileItems: NavItem[] = [
     { title: 'Resumen', url: '/dashboard/billing', icon: ReceiptEuro, end: true, mobileLabel: 'Resumen' },
     { title: 'Ingresos', url: '/dashboard/billing/income', icon: TrendingUp, mobileLabel: 'Ingresos' },
