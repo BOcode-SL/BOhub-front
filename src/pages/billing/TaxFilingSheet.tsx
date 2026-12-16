@@ -42,7 +42,7 @@ const empty: TaxFilingInput = {
     amount: '',
     status: 'pending',
     filedOn: '',
-    paidOn: '',
+    paid: false,
     notes: '',
 };
 
@@ -57,7 +57,7 @@ function toForm(f: TaxFiling): TaxFilingInput {
         amount: f.amount,
         status: f.status,
         filedOn: f.filedOn ?? '',
-        paidOn: f.paidOn ?? '',
+        paid: f.paid,
         notes: f.notes ?? '',
     };
 }
@@ -109,9 +109,9 @@ export function TaxFilingSheet({ open, mode, editing, onOpenChange, onSubmit }: 
             description: d.description?.trim() || prev.description,
             reference: d.reference?.trim() || prev.reference,
             filedOn: d.filedOn?.trim() || prev.filedOn,
-            paidOn: d.paidOn?.trim() || prev.paidOn,
-            // con fecha de pago → pagada; solo presentada → presentada
-            status: d.paidOn ? 'paid' : d.filedOn ? 'filed' : prev.status,
+            paid: d.paidOn ? true : prev.paid,
+            // con fecha de presentación o de cargo → presentada (el cargo en cuenta marca además «Pagada»)
+            status: d.filedOn || d.paidOn ? 'filed' : prev.status,
             notes: d.rawNotes?.trim() || prev.notes,
         }));
     }
@@ -147,7 +147,6 @@ export function TaxFilingSheet({ open, mode, editing, onOpenChange, onSubmit }: 
                 year: Number(form.year),
                 amount: form.amount,
                 filedOn: form.filedOn?.toString().trim() || null,
-                paidOn: form.paidOn?.toString().trim() || null,
                 recipient: form.recipient?.toString().trim() || null,
                 description: form.description?.toString().trim() || null,
                 reference: form.reference?.toString().trim() || null,
@@ -321,15 +320,17 @@ export function TaxFilingSheet({ open, mode, editing, onOpenChange, onSubmit }: 
                                 className="bg-card"
                             />
                         </FormField>
-                        <FormField id="tf-paid" label="Pagada" error={fieldErrors.paidOn}>
-                            <Input
-                                id="tf-paid"
-                                type="date"
-                                value={form.paidOn ?? ''}
-                                onChange={(e) => setField('paidOn', e.target.value)}
-                                aria-invalid={!!fieldErrors.paidOn}
-                                className="bg-card"
-                            />
+                        <FormField id="tf-paid" label="Pagada" error={fieldErrors.paid}>
+                            <label className="flex h-9 cursor-pointer items-center gap-2 text-sm">
+                                <input
+                                    id="tf-paid"
+                                    type="checkbox"
+                                    checked={form.paid}
+                                    onChange={(e) => setField('paid', e.target.checked)}
+                                    className="size-4 cursor-pointer accent-primary"
+                                />
+                                {form.paid ? 'Sí' : 'No'}
+                            </label>
                         </FormField>
                     </div>
 

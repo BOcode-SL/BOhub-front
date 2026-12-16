@@ -961,12 +961,11 @@ export const TAX_PERIOD_LABELS: Record<TaxPeriod, string> = {
     anual: 'Anual',
 };
 
-export const TAX_STATUSES = ['pending', 'filed', 'paid'] as const;
+export const TAX_STATUSES = ['pending', 'filed'] as const;
 export type TaxFilingStatus = (typeof TAX_STATUSES)[number];
 export const TAX_STATUS_LABELS: Record<TaxFilingStatus, string> = {
     pending: 'Pendiente',
     filed: 'Presentada',
-    paid: 'Pagada',
 };
 
 export type TaxFiling = {
@@ -982,7 +981,8 @@ export type TaxFiling = {
     amount: string;
     status: TaxFilingStatus;
     filedOn?: string | null;
-    paidOn?: string | null;
+    /** ¿Se ha pagado? (sí/no, sin fecha) */
+    paid: boolean;
     storageKey?: string | null;
     fileName?: string | null;
     notes?: string | null;
@@ -998,7 +998,7 @@ export type TaxFilingInput = {
     amount: number | string;
     status: TaxFilingStatus;
     filedOn?: string | null;
-    paidOn?: string | null;
+    paid: boolean;
     notes?: string | null;
     /** Justificante de la AEAT (opcional). */
     file?: File | null;
@@ -1016,7 +1016,7 @@ function taxFilingFormData(body: TaxFilingInput, method?: 'PUT'): FormData {
     fd.append('amount', String(body.amount));
     fd.append('status', body.status);
     fd.append('filedOn', body.filedOn ?? '');
-    fd.append('paidOn', body.paidOn ?? '');
+    fd.append('paid', body.paid ? '1' : '0');
     fd.append('notes', body.notes ?? '');
     if (body.file) fd.append('file', body.file);
     return fd;

@@ -35,7 +35,6 @@ import { TaxFilingSheet } from '@/pages/billing/TaxFilingSheet';
 const STATUS_BADGE: Record<TaxFilingStatus, string> = {
     pending: 'border-transparent bg-amber-500/15 text-amber-300',
     filed: 'border-transparent bg-sky-500/20 text-sky-300',
-    paid: 'border-transparent bg-emerald-500/20 text-emerald-300',
 };
 
 const PER_PAGE = 15;
@@ -258,8 +257,14 @@ export function TaxFilingsPage() {
                                         <TableCell className="hidden whitespace-nowrap text-muted-foreground md:table-cell">
                                             {formatDate(row.filedOn)}
                                         </TableCell>
-                                        <TableCell className="hidden whitespace-nowrap text-muted-foreground md:table-cell">
-                                            {formatDate(row.paidOn)}
+                                        <TableCell className="hidden md:table-cell">
+                                            {row.paid ? (
+                                                <Badge variant="outline" className="w-fit border-transparent bg-emerald-500/20 font-normal text-emerald-300">
+                                                    Sí
+                                                </Badge>
+                                            ) : (
+                                                <span className="text-muted-foreground">No</span>
+                                            )}
                                         </TableCell>
                                         <TableCell>
                                             <DropdownMenu>
