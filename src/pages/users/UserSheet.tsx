@@ -3,6 +3,7 @@ import { AppSelect } from '@/components/app-select';
 import { FormField } from '@/components/form-field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { PasswordInput } from '@/components/password-input';
 import {
     FormPanel,
     FormPanelDescription,
@@ -156,9 +157,8 @@ export function UserSheet({ open, mode, user, onOpenChange, onSubmit }: UserShee
                                 : undefined
                         }
                     >
-                        <Input
+                        <PasswordInput
                             id="user-password"
-                            type="password"
                             minLength={8}
                             value={form.password ?? ''}
                             onChange={(e) => setField('password', e.target.value)}
@@ -169,9 +169,8 @@ export function UserSheet({ open, mode, user, onOpenChange, onSubmit }: UserShee
                     </FormField>
                     {(form.password?.length ?? 0) > 0 && (
                         <FormField id="user-password-confirm" label="Confirmar contraseña *">
-                            <Input
+                            <PasswordInput
                                 id="user-password-confirm"
-                                type="password"
                                 required
                                 minLength={8}
                                 value={passwordConfirm}

@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Zap } from 'lucide-react';
 import { FormField } from '@/components/form-field';
 import { Button } from '@/components/ui/button';
+import { PasswordInput } from '@/components/password-input';
 import { useAuth } from '@/auth/AuthContext';
 import { ApiError, flattenFieldErrors } from '@/lib/api';
 import { toastError } from '@/lib/toast';
@@ -87,9 +88,8 @@ export function InvitePage() {
                             Hola {invitee.name}. Elige una contraseña para entrar con <strong>{invitee.email}</strong>.
                         </p>
                         <FormField id={passwordId} label="Contraseña" error={fieldErrors.password} description="Mínimo 8 caracteres.">
-                            <input
+                            <PasswordInput
                                 id={passwordId}
-                                type="password"
                                 autoComplete="new-password"
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
@@ -98,9 +98,8 @@ export function InvitePage() {
                             />
                         </FormField>
                         <FormField id={confirmId} label="Repite la contraseña" error={fieldErrors.password_confirmation}>
-                            <input
+                            <PasswordInput
                                 id={confirmId}
-                                type="password"
                                 autoComplete="new-password"
                                 value={confirm}
                                 onChange={(e) => setConfirm(e.target.value)}
