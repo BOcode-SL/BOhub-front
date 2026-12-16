@@ -22,13 +22,15 @@ import {
     downloadTaxFilingFile,
     formatMoney,
     getBillingSummary,
+    ocrTaxFilingPreview,
     type TaxFiling,
     type TaxFilingInput,
+    type TaxFilingOcrDraft,
     type TaxFilingStatus,
     type TaxModel,
     type TaxPeriod,
 } from '@/lib/billing';
-import { ApiError, flattenFieldErrors } from '@/lib/api';
+import { ApiError, apiErrorMessage, flattenFieldErrors } from '@/lib/api';
 import { toastError } from '@/lib/toast';
 import { BillingFileDropzone } from '@/pages/billing/BillingFileDropzone';
 
@@ -36,6 +38,9 @@ const empty: TaxFilingInput = {
     model: '303',
     year: new Date().getFullYear(),
     period: '1T',
+    recipient: '',
+    description: '',
+    reference: '',
     amount: '',
     status: 'pending',
     filedOn: '',
@@ -48,6 +53,9 @@ function toForm(f: TaxFiling): TaxFilingInput {
         model: f.model,
         year: f.year,
         period: f.period,
+        recipient: f.recipient ?? '',
+        description: f.description ?? '',
+        reference: f.reference ?? '',
         amount: f.amount,
         status: f.status,
         filedOn: f.filedOn ?? '',
@@ -71,11 +79,15 @@ export function TaxFilingSheet({ open, mode, editing, onOpenChange, onSubmit }: 
     const [saving, setSaving] = useState(false);
     const [file, setFile] = useState<File | null>(null);
     const [calculated, setCalculated] = useState<number | null>(null);
+    const [ocrLoading, setOcrLoading] = useState(false);
+    const [ocrError, setOcrError] = useState<string | null>(null);
 
     useEffect(() => {
         if (!open) return;
         setFieldErrors({});
         setFile(null);
+        setOcrLoading(false);
+        setOcrError(null);
         setForm(mode === 'add' || !editing ? empty : toForm(editing));
     }, [open, mode, editing]);
 
@@ -102,9 +114,49 @@ export function TaxFilingSheet({ open, mode, editing, onOpenChange, onSubmit }: 
         });
     }
 
+    /** Rellena el formulario con lo que lee la IA (solo lo que viene; lo demás se queda). Se revisa antes de guardar. */
+    function applyOcrDraft(d: TaxFilingOcrDraft) {
+        setForm((prev) => ({
+            ...prev,
+            model: (TAX_MODELS as readonly string[]).includes(d.model ?? '') ? (d.model as TaxModel) : prev.model,
+            year: d.year ? Number(d.year) : prev.year,
+            period: (TAX_PERIODS as readonly string[]).includes(d.period ?? '') ? (d.period as TaxPeriod) : prev.period,
+            amount: d.amount ?? prev.amount,
+            recipient: d.recipient?.trim() || prev.recipient,
+            description: d.description?.trim() || prev.description,
+            reference: d.reference?.trim() || prev.reference,
+            filedOn: d.filedOn?.trim() || prev.filedOn,
+            paidOn: d.paidOn?.trim() || prev.paidOn,
+            // con fecha de pago → pagada; solo presentada → presentada
+            status: d.paidOn ? 'paid' : d.filedOn ? 'filed' : prev.status,
+            notes: d.rawNotes?.trim() || prev.notes,
+        }));
+    }
+
+    function onFilePicked(next: File | null) {
+        setFile(next);
+        setOcrError(null);
+        setFieldErrors((prev) => {
+            const { file: _, ...rest } = prev;
+            return rest;
+        });
+        if (!next || mode !== 'add') return;
+        setOcrLoading(true);
+        void ocrTaxFilingPreview(next)
+            .then(({ draft }) => applyOcrDraft(draft))
+            .catch((err) => {
+                toastError(err);
+                const detail = apiErrorMessage(err);
+                setOcrError(
+                    `No se pudo leer el justificante con IA${detail ? ` (${detail})` : ''}. Rellena el formulario a mano; el archivo se guardará al crear.`,
+                );
+            })
+            .finally(() => setOcrLoading(false));
+    }
+
     async function handleSubmit(e: FormEvent) {
         e.preventDefault();
-        if (readOnly) return;
+        if (readOnly || ocrLoading) return;
         setSaving(true);
         try {
             await onSubmit({
@@ -113,6 +165,9 @@ export function TaxFilingSheet({ open, mode, editing, onOpenChange, onSubmit }: 
                 amount: form.amount,
                 filedOn: form.filedOn?.toString().trim() || null,
                 paidOn: form.paidOn?.toString().trim() || null,
+                recipient: form.recipient?.toString().trim() || null,
+                description: form.description?.toString().trim() || null,
+                reference: form.reference?.toString().trim() || null,
                 notes: form.notes?.toString().trim() || null,
                 file,
             });
@@ -147,6 +202,40 @@ export function TaxFilingSheet({ open, mode, editing, onOpenChange, onSubmit }: 
                 onSubmit={(e) => void handleSubmit(e)}
             >
                 <fieldset disabled={readOnly} className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
+                    {!readOnly || hasFile ? (
+                        <FormField
+                            id="tf-file"
+                            label={mode === 'add' ? 'Justificante (la IA rellena el formulario)' : 'Justificante (opcional)'}
+                            error={fieldErrors.file}
+                            description={hasFile && !file ? `${editing?.fileName ?? 'Archivo en BOhub'}${readOnly ? '' : ' · puedes reemplazar'}` : undefined}
+                        >
+                            {!readOnly ? (
+                                <BillingFileDropzone
+                                    id="tf-file"
+                                    fileName={file?.name ?? null}
+                                    invalid={!!fieldErrors.file}
+                                    disabled={ocrLoading}
+                                    onFile={onFilePicked}
+                                />
+                            ) : null}
+                            {ocrLoading ? <p className="text-xs text-muted-foreground">Leyendo justificante con IA…</p> : null}
+                            {ocrError ? <p className="text-sm text-amber-500">{ocrError}</p> : null}
+                            {hasFile && editing ? (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    className="w-fit cursor-pointer"
+                                    onClick={() =>
+                                        void downloadTaxFilingFile(editing.id, editing.fileName ?? undefined).catch(toastError)
+                                    }
+                                >
+                                    Descargar
+                                </Button>
+                            ) : null}
+                        </FormField>
+                    ) : null}
+
                     <FormField id="tf-model" label="Modelo" error={fieldErrors.model}>
                         <AppSelect
                             id="tf-model"
@@ -203,6 +292,41 @@ export function TaxFilingSheet({ open, mode, editing, onOpenChange, onSubmit }: 
                         ) : null}
                     </FormField>
 
+                    <FormField id="tf-recipient" label="Organismo" error={fieldErrors.recipient}>
+                        <Input
+                            id="tf-recipient"
+                            maxLength={120}
+                            placeholder="AEAT"
+                            value={form.recipient ?? ''}
+                            onChange={(e) => setField('recipient', e.target.value)}
+                            aria-invalid={!!fieldErrors.recipient}
+                            className="bg-card"
+                        />
+                    </FormField>
+
+                    <FormField id="tf-description" label="Concepto" error={fieldErrors.description}>
+                        <Input
+                            id="tf-description"
+                            maxLength={255}
+                            placeholder="IVA 3T 2026"
+                            value={form.description ?? ''}
+                            onChange={(e) => setField('description', e.target.value)}
+                            aria-invalid={!!fieldErrors.description}
+                            className="bg-card"
+                        />
+                    </FormField>
+
+                    <FormField id="tf-reference" label="NRC / nº de justificante" error={fieldErrors.reference}>
+                        <Input
+                            id="tf-reference"
+                            maxLength={64}
+                            value={form.reference ?? ''}
+                            onChange={(e) => setField('reference', e.target.value)}
+                            aria-invalid={!!fieldErrors.reference}
+                            className="bg-card"
+                        />
+                    </FormField>
+
                     <FormField id="tf-status" label="Estado" error={fieldErrors.status}>
                         <AppSelect
                             id="tf-status"
@@ -236,37 +360,6 @@ export function TaxFilingSheet({ open, mode, editing, onOpenChange, onSubmit }: 
                         </FormField>
                     </div>
 
-                    {!readOnly || hasFile ? (
-                        <FormField
-                            id="tf-file"
-                            label="Justificante (opcional)"
-                            error={fieldErrors.file}
-                            description={hasFile && !file ? `${editing?.fileName ?? 'Archivo en BOhub'}${readOnly ? '' : ' · puedes reemplazar'}` : undefined}
-                        >
-                            {!readOnly ? (
-                                <BillingFileDropzone
-                                    id="tf-file"
-                                    fileName={file?.name ?? null}
-                                    invalid={!!fieldErrors.file}
-                                    onFile={setFile}
-                                />
-                            ) : null}
-                            {hasFile && editing ? (
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    className="w-fit cursor-pointer"
-                                    onClick={() =>
-                                        void downloadTaxFilingFile(editing.id, editing.fileName ?? undefined).catch(toastError)
-                                    }
-                                >
-                                    Descargar
-                                </Button>
-                            ) : null}
-                        </FormField>
-                    ) : null}
-
                     <FormField id="tf-notes" label="Notas" error={fieldErrors.notes} description="Por ejemplo, si es complementaria.">
                         <Textarea
                             id="tf-notes"
@@ -297,7 +390,7 @@ export function TaxFilingSheet({ open, mode, editing, onOpenChange, onSubmit }: 
                         >
                             Cancelar
                         </Button>
-                        <Button type="submit" form="tax-filing-form" className="cursor-pointer" disabled={saving}>
+                        <Button type="submit" form="tax-filing-form" className="cursor-pointer" disabled={saving || ocrLoading}>
                             {saving ? 'Guardando…' : mode === 'add' ? 'Crear declaración' : 'Guardar'}
                         </Button>
                     </>

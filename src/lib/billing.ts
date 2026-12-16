@@ -974,6 +974,10 @@ export type TaxFiling = {
     model: TaxModel;
     year: number;
     period: TaxPeriod;
+    /** Como un gasto: organismo, concepto y NRC / nº de justificante. */
+    recipient?: string | null;
+    description?: string | null;
+    reference?: string | null;
     /** Con signo: > 0 a ingresar, < 0 a devolver/compensar, 0 sin actividad. */
     amount: string;
     status: TaxFilingStatus;
@@ -988,6 +992,9 @@ export type TaxFilingInput = {
     model: TaxModel;
     year: number;
     period: TaxPeriod;
+    recipient?: string | null;
+    description?: string | null;
+    reference?: string | null;
     amount: number | string;
     status: TaxFilingStatus;
     filedOn?: string | null;
@@ -1003,6 +1010,9 @@ function taxFilingFormData(body: TaxFilingInput, method?: 'PUT'): FormData {
     fd.append('model', body.model);
     fd.append('year', String(body.year));
     fd.append('period', body.period);
+    fd.append('recipient', body.recipient ?? '');
+    fd.append('description', body.description ?? '');
+    fd.append('reference', body.reference ?? '');
     fd.append('amount', String(body.amount));
     fd.append('status', body.status);
     fd.append('filedOn', body.filedOn ?? '');
@@ -1024,6 +1034,27 @@ export async function listTaxFilings(
     if (params.perPage) q.set('per_page', String(params.perPage));
     const qs = q.toString();
     return request<{ data: TaxFiling[]; meta: BillingMeta }>(`/api/tax-filings${qs ? `?${qs}` : ''}`, { signal });
+}
+
+export type TaxFilingOcrDraft = {
+    model: string | null;
+    year: string | null;
+    period: string | null;
+    amount: string | null;
+    filedOn: string | null;
+    paidOn: string | null;
+    recipient: string | null;
+    description: string | null;
+    reference: string | null;
+    confidence: number | null;
+    rawNotes: string | null;
+};
+
+/** Vision OCR del justificante de la AEAT — no crea nada; el front conserva el File para guardar. */
+export async function ocrTaxFilingPreview(file: File): Promise<{ draft: TaxFilingOcrDraft }> {
+    const fd = new FormData();
+    fd.append('file', file);
+    return requestFormData<{ draft: TaxFilingOcrDraft }>('/api/tax-filings/ocr-preview', fd);
 }
 
 export async function createTaxFiling(body: TaxFilingInput): Promise<TaxFiling> {
