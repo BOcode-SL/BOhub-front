@@ -201,6 +201,8 @@ export function BillingSummaryPage() {
                             <SummaryCard title="IVA soportado" value={formatMoney(summary.ivaPaid ?? '0')} />
                             <SummaryCard title="Balance IVA" value={formatMoney(summary.ivaBalance ?? '0')} />
                             <SummaryCard title="IRPF a pagar" value={formatMoney(summary.irpfPayable ?? '0')} />
+                            <FiledCard title="IVA declarado" calculated={summary.ivaBalance} filed={summary.ivaFiled} />
+                            <FiledCard title="IRPF declarado" calculated={summary.irpfPayable} filed={summary.irpfFiled} />
                         </div>
                     </SummarySection>
 
@@ -219,6 +221,21 @@ function SummarySection({ title, children }: { title: string; children: ReactNod
             <h2 className="text-sm font-medium text-foreground">{title}</h2>
             {children}
         </section>
+    );
+}
+
+/** Σ modelos 303/111 ya presentados. Rojo si no cuadra con lo calculado (solo cuando hay algo declarado). */
+function FiledCard({ title, calculated, filed }: { title: string; calculated?: string; filed?: string }) {
+    const declared = Number(filed ?? 0);
+    const diff = declared - Number(calculated ?? 0);
+    const mismatch = declared !== 0 && Math.abs(diff) >= 0.01;
+    return (
+        <SummaryCard
+            title={title}
+            value={formatMoney(declared)}
+            hint={mismatch ? `Difiere ${formatMoney(diff)} de lo calculado` : 'Modelos presentados (no es gasto)'}
+            valueClassName={mismatch ? 'text-destructive' : undefined}
+        />
     );
 }
 

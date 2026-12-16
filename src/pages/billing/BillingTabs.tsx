@@ -7,6 +7,7 @@ const tabs = [
     { to: '/dashboard/billing/income', label: 'Ingresos' },
     { to: '/dashboard/billing/expenses', label: 'Gastos' },
     { to: '/dashboard/billing/payrolls', label: 'Nóminas' },
+    { to: '/dashboard/billing/taxes', label: 'Impuestos' },
     { to: '/dashboard/billing/settings', label: 'Configuración' },
 ] as const;
 

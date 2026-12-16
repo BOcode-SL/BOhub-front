@@ -6,6 +6,7 @@ import {
     Folder,
     Home,
     Inbox,
+    Landmark,
     Mail,
     ReceiptEuro,
     Repeat,
@@ -118,6 +119,13 @@ export const accountItems: NavItem[] = [
     },
 ];
 
+const taxesItem: NavItem = {
+    title: 'Impuestos',
+    url: '/dashboard/billing/taxes',
+    icon: Landmark,
+    mobileLabel: 'Impuestos',
+};
+
 /** Billing: bottom bar móvil (4 tabs + Menú) y sidebar de la gestoría (sin pestañas) */
 export const billingMobileItems: NavItem[] = [
     { title: 'Resumen', url: '/dashboard/billing', icon: ReceiptEuro, end: true, mobileLabel: 'Resumen' },
@@ -125,6 +133,9 @@ export const billingMobileItems: NavItem[] = [
     { title: 'Gastos', url: '/dashboard/billing/expenses', icon: TrendingDown, mobileLabel: 'Gastos' },
     { title: 'Nóminas', url: '/dashboard/billing/payrolls', icon: Banknote, mobileLabel: 'Nóminas' },
 ];
+
+/** Sidebar de escritorio de la gestoría: las 4 de la barra móvil + Impuestos (en móvil va en el Menú). */
+export const accountantSidebarItems: NavItem[] = [...billingMobileItems, taxesItem];
 
 export function getMobilePrimaryItems(role: UserRole): NavItem[] {
     if (role === 'billing' || role === 'accountant') {
@@ -135,11 +146,12 @@ export function getMobilePrimaryItems(role: UserRole): NavItem[] {
 
 /** Rutas secundarias para el menú flotante móvil (no están en la bottom bar). */
 export function getMobileMenuItems(role: UserRole): NavItem[] {
-    // La gestoría no tiene Configuración: el menú solo trae el cierre de sesión.
-    if (role === 'accountant') return [];
+    // La gestoría no tiene Configuración: el menú trae Impuestos y el cierre de sesión.
+    if (role === 'accountant') return [taxesItem];
 
     if (role === 'billing') {
         return [
+            taxesItem,
             {
                 title: 'Configuración',
                 url: '/dashboard/billing/settings',

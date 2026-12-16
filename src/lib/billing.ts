@@ -216,6 +216,9 @@ export type BillingSummary = {
     ivaPaid: string;
     ivaBalance: string;
     irpfPayable: string;
+    /** Σ modelos 303 / 111 ya presentados del periodo (informativo). */
+    ivaFiled?: string;
+    irpfFiled?: string;
     months: Array<{
         month: number;
         gross: string;
@@ -932,6 +935,137 @@ export async function deletePayroll(id: number): Promise<void> {
     await request<{ ok: boolean }>(`/api/payrolls/${id}`, {
         method: 'DELETE',
     });
+}
+
+export const TAX_MODELS = ['303', '111', '115', '202', '200', '390', '190', '180', 'otro'] as const;
+export type TaxModel = (typeof TAX_MODELS)[number];
+export const TAX_MODEL_LABELS: Record<TaxModel, string> = {
+    '303': '303 · IVA',
+    '111': '111 · Retenciones',
+    '115': '115 · Alquileres',
+    '202': '202 · Pago fraccionado IS',
+    '200': '200 · Impuesto de Sociedades',
+    '390': '390 · Resumen anual IVA',
+    '190': '190 · Resumen anual retenciones',
+    '180': '180 · Resumen anual alquileres',
+    otro: 'Otro',
+};
+
+export const TAX_PERIODS = ['1T', '2T', '3T', '4T', 'anual'] as const;
+export type TaxPeriod = (typeof TAX_PERIODS)[number];
+export const TAX_PERIOD_LABELS: Record<TaxPeriod, string> = {
+    '1T': '1T',
+    '2T': '2T',
+    '3T': '3T',
+    '4T': '4T',
+    anual: 'Anual',
+};
+
+export const TAX_STATUSES = ['pending', 'filed', 'paid'] as const;
+export type TaxFilingStatus = (typeof TAX_STATUSES)[number];
+export const TAX_STATUS_LABELS: Record<TaxFilingStatus, string> = {
+    pending: 'Pendiente',
+    filed: 'Presentada',
+    paid: 'Pagada',
+};
+
+export type TaxFiling = {
+    id: number;
+    model: TaxModel;
+    year: number;
+    period: TaxPeriod;
+    /** Con signo: > 0 a ingresar, < 0 a devolver/compensar, 0 sin actividad. */
+    amount: string;
+    status: TaxFilingStatus;
+    filedOn?: string | null;
+    paidOn?: string | null;
+    storageKey?: string | null;
+    fileName?: string | null;
+    notes?: string | null;
+};
+
+export type TaxFilingInput = {
+    model: TaxModel;
+    year: number;
+    period: TaxPeriod;
+    amount: number | string;
+    status: TaxFilingStatus;
+    filedOn?: string | null;
+    paidOn?: string | null;
+    notes?: string | null;
+    /** Justificante de la AEAT (opcional). */
+    file?: File | null;
+};
+
+function taxFilingFormData(body: TaxFilingInput, method?: 'PUT'): FormData {
+    const fd = new FormData();
+    if (method) fd.append('_method', method);
+    fd.append('model', body.model);
+    fd.append('year', String(body.year));
+    fd.append('period', body.period);
+    fd.append('amount', String(body.amount));
+    fd.append('status', body.status);
+    fd.append('filedOn', body.filedOn ?? '');
+    fd.append('paidOn', body.paidOn ?? '');
+    fd.append('notes', body.notes ?? '');
+    if (body.file) fd.append('file', body.file);
+    return fd;
+}
+
+export async function listTaxFilings(
+    params: { year?: number; model?: string; status?: string; page?: number; perPage?: number } = {},
+    signal?: AbortSignal,
+) {
+    const q = new URLSearchParams();
+    if (params.year) q.set('year', String(params.year));
+    if (params.model) q.set('model', params.model);
+    if (params.status) q.set('status', params.status);
+    if (params.page) q.set('page', String(params.page));
+    if (params.perPage) q.set('per_page', String(params.perPage));
+    const qs = q.toString();
+    return request<{ data: TaxFiling[]; meta: BillingMeta }>(`/api/tax-filings${qs ? `?${qs}` : ''}`, { signal });
+}
+
+export async function createTaxFiling(body: TaxFilingInput): Promise<TaxFiling> {
+    return requestFormData<TaxFiling>('/api/tax-filings', taxFilingFormData(body));
+}
+
+export async function updateTaxFiling(id: number, body: TaxFilingInput): Promise<TaxFiling> {
+    return requestFormData<TaxFiling>(`/api/tax-filings/${id}`, taxFilingFormData(body, 'PUT'));
+}
+
+export async function deleteTaxFiling(id: number): Promise<void> {
+    await request<{ ok: boolean }>(`/api/tax-filings/${id}`, { method: 'DELETE' });
+}
+
+export async function fetchTaxFilingFileBlob(id: number, opts: { inline?: boolean } = {}): Promise<Blob> {
+    await ensureCsrf();
+    const res = await fetch(`${getBaseUrl()}/api/tax-filings/${id}/file${opts.inline ? '?inline=1' : ''}`, {
+        credentials: 'include',
+        headers: { Accept: 'application/pdf,image/*,application/json', 'X-Requested-With': 'XMLHttpRequest' },
+    });
+    if (!res.ok) {
+        let message = `Error ${res.status}`;
+        try {
+            const data = (await res.json()) as { message?: string };
+            if (data.message) message = data.message;
+        } catch {
+            /* ignore */
+        }
+        throw new ApiError(message, res.status);
+    }
+    return res.blob();
+}
+
+export async function downloadTaxFilingFile(id: number, fileName = `declaracion-${id}`): Promise<void> {
+    const url = URL.createObjectURL(await fetchTaxFilingFileBlob(id));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
 }
 
 export type InvoiceSettings = {
