@@ -110,9 +110,9 @@ export function AppLayout() {
             <AppSidebar />
             <MobileBottomNav />
 
-            <SidebarInset className="min-w-0 overflow-x-hidden bg-background">
+            <SidebarInset className="min-w-0 overflow-x-hidden bg-background supports-[overflow:clip]:overflow-x-clip">
                 <PageCrumbProvider>
-                    <header className="sticky top-0 z-20 flex min-h-14 shrink-0 items-center gap-2 border-b border-border bg-background/80 pt-[env(safe-area-inset-top)] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] backdrop-blur supports-backdrop-filter:bg-background/60 sm:gap-3 sm:pl-[max(1rem,env(safe-area-inset-left))] sm:pr-[max(1rem,env(safe-area-inset-right))]">
+                    <header className="sticky top-0 z-20 flex min-h-14 shrink-0 items-center gap-2 border-b border-border bg-background pt-[env(safe-area-inset-top)] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] sm:gap-3 sm:pl-[max(1rem,env(safe-area-inset-left))] sm:pr-[max(1rem,env(safe-area-inset-right))]">
                         <SidebarTrigger
                             className="hidden cursor-pointer focus-visible:ring-2 focus-visible:ring-primary/40 md:inline-flex"
                             aria-label="Abrir o cerrar menú"

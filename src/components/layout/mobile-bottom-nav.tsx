@@ -19,7 +19,7 @@ export function MobileBottomNav() {
             <MobileFloatingMenu open={menuOpen} onOpenChange={setMenuOpen} />
             <nav
                 aria-label="Navegación principal"
-                className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+                className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] md:hidden"
             >
                 <div className="grid h-14 grid-cols-5">
                     {items.map((item) => {

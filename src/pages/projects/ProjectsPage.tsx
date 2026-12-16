@@ -29,6 +29,7 @@ import {
 import { toastError, toastSuccess } from '@/lib/toast';
 import { ClientPendingMark } from '@/components/client-pending-mark';
 import { ToolbarSelect } from '@/components/toolbar-field';
+import { ToolbarFilters } from '@/components/toolbar-filters';
 import { ProjectSheet } from '@/pages/projects/ProjectSheet';
 
 const PER_PAGE_OPTIONS = [10, 15, 25] as const;
@@ -239,7 +240,18 @@ export function ProjectsPage() {
                                 aria-label="Buscar proyectos"
                             />
                         </div>
-                        <div className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end">
+                        <ToolbarFilters
+                            activeCount={[urlStatus, urlHasEndDate].filter(Boolean).length}
+                            onClear={() =>
+                                patchParams({
+                                    status: null,
+                                    has_end_date: null,
+                                    page: '1',
+                                    per_page: String(perPage),
+                                    search: urlSearch || null,
+                                })
+                            }
+                        >
                             <ToolbarSelect
                                 id="projects-status"
                                 label="Estado"
@@ -263,47 +275,45 @@ export function ProjectsPage() {
                                 }
                                 className="min-w-40"
                             />
-                            <div className="grid w-full grid-cols-2 gap-2 sm:contents">
-                                <ToolbarSelect
-                                    id="projects-has-end-date"
-                                    label="Fecha de fin"
-                                    fieldClassName="w-full sm:w-auto"
-                                    items={[
-                                        { label: 'Cualquier fecha', value: null },
-                                        { label: 'Con fecha de fin', value: '1' },
-                                    ]}
-                                    value={urlHasEndDate || null}
-                                    onValueChange={(value) =>
-                                        patchParams({
-                                            has_end_date: value,
-                                            page: '1',
-                                            per_page: String(perPage),
-                                            search: urlSearch || null,
-                                            status: urlStatus || null,
-                                        })
-                                    }
-                                    placeholder="Fecha de fin"
-                                    className="min-w-40"
-                                />
-                                <ToolbarSelect
-                                    id="projects-per-page"
-                                    label="Por página"
-                                    fieldClassName="w-full sm:w-auto"
-                                    items={PER_PAGE_OPTIONS.map((n) => ({ label: String(n), value: String(n) }))}
-                                    value={String(perPage)}
-                                    onValueChange={(value) => {
-                                        if (!value) return;
-                                        patchParams({
-                                            per_page: value,
-                                            page: '1',
-                                            search: urlSearch || null,
-                                            status: urlStatus || null,
-                                            has_end_date: urlHasEndDate || null,
-                                        });
-                                    }}
-                                />
-                            </div>
-                        </div>
+                            <ToolbarSelect
+                                id="projects-has-end-date"
+                                label="Fecha de fin"
+                                fieldClassName="w-full sm:w-auto"
+                                items={[
+                                    { label: 'Cualquier fecha', value: null },
+                                    { label: 'Con fecha de fin', value: '1' },
+                                ]}
+                                value={urlHasEndDate || null}
+                                onValueChange={(value) =>
+                                    patchParams({
+                                        has_end_date: value,
+                                        page: '1',
+                                        per_page: String(perPage),
+                                        search: urlSearch || null,
+                                        status: urlStatus || null,
+                                    })
+                                }
+                                placeholder="Fecha de fin"
+                                className="min-w-40"
+                            />
+                            <ToolbarSelect
+                                id="projects-per-page"
+                                label="Por página"
+                                fieldClassName="w-full sm:w-auto"
+                                items={PER_PAGE_OPTIONS.map((n) => ({ label: String(n), value: String(n) }))}
+                                value={String(perPage)}
+                                onValueChange={(value) => {
+                                    if (!value) return;
+                                    patchParams({
+                                        per_page: value,
+                                        page: '1',
+                                        search: urlSearch || null,
+                                        status: urlStatus || null,
+                                        has_end_date: urlHasEndDate || null,
+                                    });
+                                }}
+                            />
+                        </ToolbarFilters>
                     </div>
                 }
             >
@@ -326,7 +336,7 @@ export function ProjectsPage() {
                                 Array.from({ length: Math.min(perPage, 8) }).map((_, i) => (
                                     <TableRow key={i}>
                                         <TableCell>
-                                             <Skeleton className="h-4 w-full" />
+                                            <Skeleton className="h-4 w-full" />
                                         </TableCell>
                                         <TableCell className="hidden sm:table-cell">
                                             <Skeleton className="h-4 w-full" />
@@ -395,10 +405,7 @@ export function ProjectsPage() {
                                     >
                                         <span className="inline-flex max-w-full items-center gap-1.5">
                                             <span className="truncate">{project.client?.name ?? '—'}</span>
-                                            <ClientPendingMark
-                                                hasPendingInvoices={project.client?.hasPendingInvoices}
-                                                compact
-                                            />
+                                            <ClientPendingMark hasPendingInvoices={project.client?.hasPendingInvoices} compact />
                                         </span>
                                     </TableCell>
                                     <TableCell className="hidden text-muted-foreground sm:table-cell">
@@ -410,10 +417,7 @@ export function ProjectsPage() {
                                         </Badge>
                                     </TableCell>
                                     <TableCell className="hidden md:table-cell">
-                                        <Badge
-                                            variant="outline"
-                                            className={PROJECT_PRIORITY_BADGE_CLASS[project.priority]}
-                                        >
+                                        <Badge variant="outline" className={PROJECT_PRIORITY_BADGE_CLASS[project.priority]}>
                                             {PROJECT_PRIORITY_LABELS[project.priority]}
                                         </Badge>
                                     </TableCell>
@@ -499,13 +503,7 @@ export function ProjectsPage() {
                 )}
             </ListPageShell>
 
-            <ProjectSheet
-                open={sheetOpen}
-                mode={sheetMode}
-                project={editing}
-                onOpenChange={setSheetOpen}
-                onSubmit={handleSave}
-            />
+            <ProjectSheet open={sheetOpen} mode={sheetMode} project={editing} onOpenChange={setSheetOpen} onSubmit={handleSave} />
 
             <Dialog
                 open={Boolean(deleteTarget)}
@@ -517,8 +515,8 @@ export function ProjectsPage() {
                     <DialogHeader>
                         <DialogTitle>Eliminar proyecto</DialogTitle>
                         <DialogDescription>
-                            ¿Eliminar «{deleteTarget?.name}» de BOhub? Soft delete local. La tarea vinculada en Jira no se
-                            elimina ni se modifica.
+                            ¿Eliminar «{deleteTarget?.name}» de BOhub? Soft delete local. La tarea vinculada en Jira no se elimina
+                            ni se modifica.
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter>

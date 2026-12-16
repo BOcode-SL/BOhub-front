@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ToolbarSelect } from '@/components/toolbar-field';
+import { ToolbarFilters } from '@/components/toolbar-filters';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -239,6 +240,11 @@ export function LeadsPage() {
                             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                             <Input className="pl-9" value={searchInput} onChange={(e) => setSearchInput(e.target.value)} placeholder="Buscar por nombre, email o teléfono…" />
                         </div>
+                        <ToolbarFilters
+                            className="contents"
+                            activeCount={[view === 'list' && urlStatus !== 'all', urlAssigned !== 'all'].filter(Boolean).length}
+                            onClear={() => patchParams({ ...(view === 'list' ? { status: null } : {}), assigned_user_id: null, page: '1' })}
+                        >
                         {view === 'list' && (
                             <ToolbarSelect
                                 id="leads-status"
@@ -269,6 +275,7 @@ export function LeadsPage() {
                                 }}
                             />
                         )}
+                        </ToolbarFilters>
                     </div>
                 }
             >

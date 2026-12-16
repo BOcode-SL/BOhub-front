@@ -138,6 +138,8 @@ Breakpoint **768px** (`useIsMobile()`). Plan: `../prompts/PLAN_mobile_nav_drawer
 - `MobileFloatingMenu`: panel sobre la bottom bar (`z-50`); no abre sidebar Sheet.
 - Header hamburger (`SidebarTrigger`): **oculto en móvil** (`md:hidden` en trigger) — nav principal = bottom bar.
 - `main` in `app-layout.tsx`: `pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0`.
+- Header, bottom bar y overlay de drawers: **fondos opacos, sin `backdrop-blur`** (el contenido que pasa por debajo no debe verse difuminado). `SidebarInset` usa `overflow-x-clip` (con `hidden` el `sticky` del header deja de funcionar). Cuerpo del drawer: `overflow-x-hidden` (nunca scroll horizontal en drawers).
+- **Filtros de listas**: envolver los selects en `ToolbarFilters` (`components/toolbar-filters.tsx`): escritorio en línea; móvil un botón «Filtros (n)» que abre un drawer (búsqueda fuera). Lo usan Ingresos/Gastos/Nóminas, Proyectos, Leads y Mantenimientos.
 
 ### Form panels (`ResponsiveFormPanel`)
 

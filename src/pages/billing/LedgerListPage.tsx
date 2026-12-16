@@ -50,6 +50,7 @@ import { listClientOptions } from '@/lib/clients';
 import { listProjectOptions } from '@/lib/projects';
 import { toastError, toastSuccess } from '@/lib/toast';
 import { ToolbarField, ToolbarSelect } from '@/components/toolbar-field';
+import { ToolbarFilters } from '@/components/toolbar-filters';
 import { BillingTabs } from '@/pages/billing/BillingTabs';
 import { EmitPaymentDialog } from '@/pages/billing/EmitPaymentDialog';
 import { ConfirmWithoutInvoiceDialog } from '@/pages/billing/ConfirmWithoutInvoiceDialog';
@@ -276,6 +277,29 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
             (filters.project && urlProjectId) ||
             (filters.client && urlClientId),
     );
+
+    const activeFilterCount = [
+        filters.status && urlStatus,
+        filters.invoiceFilter && urlInvoiceFilter,
+        filters.year && urlYear,
+        filters.month && urlMonth,
+        filters.project && urlProjectId,
+        filters.client && urlClientId,
+    ].filter(Boolean).length;
+
+    function clearFilters(includeSearch = true) {
+        if (includeSearch) setSearchInput('');
+        patch({
+            ...(includeSearch ? { search: null } : {}),
+            status: null,
+            invoice_filter: null,
+            year: null,
+            month: null,
+            project_id: null,
+            client_id: null,
+            page: '1',
+        });
+    }
 
     function reload() {
         setTick((t) => t + 1);
@@ -517,7 +541,7 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                                 aria-label={searchAriaLabel}
                             />
                         </div>
-                        <div className="flex w-full flex-wrap items-end gap-2">
+                        <ToolbarFilters activeCount={activeFilterCount} onClear={() => clearFilters(false)}>
                             {filters.year ? (
                                 <ToolbarSelect
                                     id="ledger-year"
@@ -629,25 +653,13 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                                     type="button"
                                     variant="ghost"
                                     size="sm"
-                                    className="h-9 w-full text-muted-foreground sm:w-auto"
-                                    onClick={() => {
-                                        setSearchInput('');
-                                        patch({
-                                            search: null,
-                                            status: null,
-                                            invoice_filter: null,
-                                            year: null,
-                                            month: null,
-                                            project_id: null,
-                                            client_id: null,
-                                            page: '1',
-                                        });
-                                    }}
+                                    className="hidden h-9 text-muted-foreground md:inline-flex"
+                                    onClick={() => clearFilters()}
                                 >
                                     Limpiar filtros
                                 </Button>
                             ) : null}
-                        </div>
+                        </ToolbarFilters>
                     </div>
                 }
             >

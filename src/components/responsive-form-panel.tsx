@@ -72,7 +72,7 @@ function FormPanel({ open, onOpenChange, children, contentClassName, showCloseBu
                         {body.length > 0 ? (
                             <div
                                 data-base-ui-swipe-ignore
-                                className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain touch-pan-y px-0 pb-4"
+                                className="flex min-h-0 w-full min-w-0 max-w-full flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain touch-pan-y px-0 pb-4"
                             >
                                 {body}
                             </div>

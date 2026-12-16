@@ -29,6 +29,7 @@ import {
 import { toastError, toastSuccess } from '@/lib/toast';
 import { EntitySelect } from '@/components/entity-select';
 import { ToolbarField, ToolbarSelect } from '@/components/toolbar-field';
+import { ToolbarFilters } from '@/components/toolbar-filters';
 import { MaintenanceSheet } from '@/pages/maintenance/MaintenanceSheet';
 
 const PER_PAGE = 15;
@@ -236,7 +237,11 @@ export function MaintenancePage() {
                     </Button>
                 }
                 toolbar={
-                    <div className="flex flex-col gap-2 py-1 sm:flex-row sm:flex-wrap sm:items-end">
+                    <ToolbarFilters
+                        className="py-1"
+                        activeCount={[urlPeriod, urlClient, urlProject].filter(Boolean).length}
+                        onClear={() => patch({ period: null, client_id: null, project_id: null })}
+                    >
                         <ToolbarSelect
                             id="maint-period"
                             label="Periodo"
@@ -276,7 +281,7 @@ export function MaintenancePage() {
                                 className="min-w-0 w-full sm:min-w-40 sm:w-auto"
                             />
                         </ToolbarField>
-                    </div>
+                    </ToolbarFilters>
                 }
             >
                 <div className="overflow-x-auto rounded-md border">
