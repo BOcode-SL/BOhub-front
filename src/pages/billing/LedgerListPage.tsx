@@ -682,7 +682,6 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                                         <TableHead className="hidden md:table-cell">Proyecto</TableHead>
                                         <TableHead>Concepto</TableHead>
                                         <TableHead className="hidden sm:table-cell">Estado</TableHead>
-                                        <TableHead className="hidden md:table-cell">F. Último Pago</TableHead>
                                         <TableHead className="hidden md:table-cell text-right">Base</TableHead>
                                         <TableHead className="text-right">Total</TableHead>
                                         <TableHead className="w-12" />
@@ -693,7 +692,6 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                                         <TableHead>Descripción</TableHead>
                                         <TableHead className="hidden sm:table-cell">Proveedor</TableHead>
                                         <TableHead className="hidden md:table-cell">Proyecto</TableHead>
-                                        <TableHead className="hidden md:table-cell">F. Último Pago</TableHead>
                                         <TableHead className="hidden sm:table-cell">Estado</TableHead>
                                         <TableHead className="hidden md:table-cell text-right">Base</TableHead>
                                         <TableHead className="text-right">Total</TableHead>
@@ -745,9 +743,6 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                                                 <TableCell className="hidden md:table-cell">
                                                     <Skeleton className="h-4 w-full" />
                                                 </TableCell>
-                                                <TableCell className="hidden md:table-cell">
-                                                    <Skeleton className="h-4 w-full" />
-                                                </TableCell>
                                                 <TableCell>
                                                     <Skeleton className="h-4 w-full" />
                                                 </TableCell>
@@ -764,9 +759,6 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                                                     <Skeleton className="h-4 w-full" />
                                                 </TableCell>
                                                 <TableCell className="hidden sm:table-cell">
-                                                    <Skeleton className="h-4 w-full" />
-                                                </TableCell>
-                                                <TableCell className="hidden md:table-cell">
                                                     <Skeleton className="h-4 w-full" />
                                                 </TableCell>
                                                 <TableCell className="hidden md:table-cell">
@@ -791,7 +783,7 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                             {!loading && total === 0 && (
                                 <TableRow className="hover:bg-transparent">
                                     <TableCell
-                                        colSpan={isPayrollLayout ? 5 : invoiceActions ? 9 : 9}
+                                        colSpan={isPayrollLayout ? 5 : 8}
                                         className="h-32 text-center text-muted-foreground"
                                     >
                                         {hasActiveFilters ? 'No hay resultados con estos filtros' : emptyLabel}
@@ -931,9 +923,6 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                                                     ) : null}
                                                 </div>
                                             </TableCell>
-                                            <TableCell className="hidden text-muted-foreground md:table-cell whitespace-nowrap">
-                                                {row.lastPaymentDate || row.paymentDate || '-'}
-                                            </TableCell>
                                             <TableCell className="hidden text-right text-muted-foreground md:table-cell">
                                                 {formatMoney(row.baseAmount ?? 0)}
                                             </TableCell>
@@ -982,9 +971,6 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                                                 title={row.project?.name || undefined}
                                             >
                                                 {row.project?.name || '-'}
-                                            </TableCell>
-                                            <TableCell className="hidden text-muted-foreground md:table-cell whitespace-nowrap">
-                                                {row.lastPaymentDate || row.paymentDate || '-'}
                                             </TableCell>
                                             <TableCell className="hidden sm:table-cell">
                                                 <div className="flex flex-wrap items-center gap-1.5">
