@@ -419,10 +419,11 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                         perPage,
                         status: filters.status ? urlStatus || undefined : undefined,
                         // Income hides drafts by default (planned fixed payments); 'all' shows them.
+                        // With an explicit Estado the default must not apply (Estado=Borrador + «sin borradores» = nothing).
                         invoiceFilter: filters.invoiceFilter
                             ? urlInvoiceFilter === 'all'
                                 ? undefined
-                                : urlInvoiceFilter || 'no_draft'
+                                : urlInvoiceFilter || (urlStatus ? undefined : 'no_draft')
                             : undefined,
                         year: filters.year ? yearNum : undefined,
                         month: filters.month ? monthNum : undefined,
