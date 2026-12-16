@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, MoreHorizontal, Pencil, Plus, Search, Trash2, UserCog } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Copy, Link2, MoreHorizontal, Pencil, Plus, Search, Trash2, UserCog } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ListPageShell } from '@/components/list-page-shell';
@@ -12,6 +12,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { UserSheet } from '@/pages/users/UserSheet';
 import {
     createUser,
+    inviteUser,
     deleteUser,
     listUsers,
     updateUser,
@@ -59,6 +60,8 @@ export function UsersPage() {
     const [sheetMode, setSheetMode] = useState<'add' | 'edit'>('add');
     const [editing, setEditing] = useState<HubUser | null>(null);
     const [deleteTarget, setDeleteTarget] = useState<HubUser | null>(null);
+    const [inviteLink, setInviteLink] = useState<{ name: string; url: string } | null>(null);
+    const [inviteCopied, setInviteCopied] = useState(false);
     const [deleting, setDeleting] = useState(false);
 
     useEffect(() => {
@@ -161,10 +164,34 @@ export function UsersPage() {
             await updateUser(editing.id, data);
             toastSuccess('Usuario actualizado');
         } else {
-            await createUser(data);
-            toastSuccess('Usuario creado');
+            const created = await createUser(data);
+            if (created.inviteUrl) {
+                setInviteLink({ name: created.name, url: created.inviteUrl });
+            } else {
+                toastSuccess('Usuario creado');
+            }
         }
         await reload();
+    }
+
+    async function handleInvite(row: HubUser) {
+        try {
+            const { inviteUrl } = await inviteUser(row.id);
+            setInviteLink({ name: row.name, url: inviteUrl });
+        } catch (err) {
+            toastError(err);
+        }
+    }
+
+    async function copyInviteLink() {
+        if (!inviteLink) return;
+        try {
+            await navigator.clipboard.writeText(inviteLink.url);
+            setInviteCopied(true);
+            setTimeout(() => setInviteCopied(false), 2000);
+        } catch {
+            toastError('No se pudo copiar. Selecciona el enlace y cópialo a mano.');
+        }
     }
 
     async function handleDelete() {
@@ -299,6 +326,11 @@ export function UsersPage() {
                                     </TableCell>
                                     <TableCell className="text-muted-foreground">
                                         {USER_ROLE_LABELS[row.role] ?? row.role}
+                                        {row.pending ? (
+                                            <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs text-foreground">
+                                                Pendiente
+                                            </span>
+                                        ) : null}
                                     </TableCell>
                                     <TableCell>
                                         <DropdownMenu>
@@ -317,6 +349,12 @@ export function UsersPage() {
                                                     <Pencil />
                                                     Editar
                                                 </DropdownMenuItem>
+                                                {row.pending ? (
+                                                    <DropdownMenuItem onClick={() => void handleInvite(row)}>
+                                                        <Link2 />
+                                                        Enlace de invitación
+                                                    </DropdownMenuItem>
+                                                ) : null}
                                                 <DropdownMenuItem
                                                     className="text-destructive"
                                                     onClick={() => setDeleteTarget(row)}
@@ -372,6 +410,28 @@ export function UsersPage() {
             </ListPageShell>
 
             <UserSheet open={sheetOpen} mode={sheetMode} user={editing} onOpenChange={setSheetOpen} onSubmit={handleSave} />
+
+            <Dialog open={Boolean(inviteLink)} onOpenChange={(open) => !open && setInviteLink(null)}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Enlace de invitación</DialogTitle>
+                        <DialogDescription>
+                            Pásaselo a {inviteLink?.name}. Elegirá su contraseña al abrirlo. Es de un solo uso, caduca en 30 días y
+                            no se vuelve a mostrar: si lo pierdes, genera otro desde Acciones.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <Input readOnly value={inviteLink?.url ?? ''} onFocus={(e) => e.currentTarget.select()} aria-label="Enlace de invitación" />
+                    <DialogFooter>
+                        <Button type="button" variant="outline" onClick={() => setInviteLink(null)}>
+                            Cerrar
+                        </Button>
+                        <Button type="button" onClick={() => void copyInviteLink()}>
+                            {inviteCopied ? <Check /> : <Copy />}
+                            {inviteCopied ? 'Copiado' : 'Copiar enlace'}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
 
             <Dialog
                 open={Boolean(deleteTarget)}

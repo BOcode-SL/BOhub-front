@@ -24,6 +24,7 @@ import { ContractsPage } from '@/pages/contracts/ContractsPage';
 import { ContractDetailPage } from '@/pages/contracts/ContractDetailPage';
 import { ContractEmailSettingsPage } from '@/pages/contracts/ContractEmailSettingsPage';
 import { SignContractPage } from '@/pages/sign/SignContractPage';
+import { InvitePage } from '@/pages/InvitePage';
 import { LeadsPage } from '@/pages/leads/LeadsPage';
 import { WebsiteAnalysisListPage } from '@/pages/website-analysis/WebsiteAnalysisListPage';
 import { WebsiteAnalysisReportPage } from '@/pages/website-analysis/WebsiteAnalysisReportPage';
@@ -47,6 +48,7 @@ export default function App() {
                         </Route>
 
                         <Route path="/sign/:token" element={<SignContractPage />} />
+                        <Route path="/invite/:token" element={<InvitePage />} />
 
                         <Route element={<ProtectedRoute />}>
                             <Route path="/dashboard" element={<AppLayout />}>

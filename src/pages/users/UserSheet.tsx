@@ -76,13 +76,13 @@ export function UserSheet({ open, mode, user, onOpenChange, onSubmit }: UserShee
         e.preventDefault();
 
         const pwd = form.password ?? '';
-        if (mode === 'add' || pwd.length > 0) {
+        if (pwd.length > 0) {
             if (pwd.length < 8) {
                 toastError('La contraseña debe tener al menos 8 caracteres.');
                 return;
             }
         }
-        if ((mode === 'add' || pwd.length > 0) && pwd !== passwordConfirm) {
+        if (pwd.length > 0 && pwd !== passwordConfirm) {
             toastError('Las contraseñas no coinciden.');
             return;
         }
@@ -98,8 +98,10 @@ export function UserSheet({ open, mode, user, onOpenChange, onSubmit }: UserShee
                 dni: form.dni?.toString().trim() || null,
                 category: form.category?.toString().trim() || null,
             };
-            if (mode === 'add' || pwd.length > 0) {
+            if (pwd.length > 0) {
                 payload.password = pwd;
+            } else if (mode === 'add') {
+                payload.invite = true;
             }
             await onSubmit(payload);
             onOpenChange(false);
@@ -146,13 +148,17 @@ export function UserSheet({ open, mode, user, onOpenChange, onSubmit }: UserShee
                     </FormField>
                     <FormField
                         id="user-password"
-                        label={`Contraseña ${mode === 'add' ? '*' : '(opcional)'}`}
+                        label="Contraseña (opcional)"
                         error={fieldErrors.password}
+                        description={
+                            mode === 'add'
+                                ? 'Déjala vacía para generar un enlace de invitación: la persona elegirá su contraseña al entrar.'
+                                : undefined
+                        }
                     >
                         <Input
                             id="user-password"
                             type="password"
-                            required={mode === 'add'}
                             minLength={8}
                             value={form.password ?? ''}
                             onChange={(e) => setField('password', e.target.value)}
@@ -161,7 +167,7 @@ export function UserSheet({ open, mode, user, onOpenChange, onSubmit }: UserShee
                             autoComplete="new-password"
                         />
                     </FormField>
-                    {(mode === 'add' || (form.password?.length ?? 0) > 0) && (
+                    {(form.password?.length ?? 0) > 0 && (
                         <FormField id="user-password-confirm" label="Confirmar contraseña *">
                             <Input
                                 id="user-password-confirm"
@@ -250,7 +256,7 @@ export function UserSheet({ open, mode, user, onOpenChange, onSubmit }: UserShee
                         Cancelar
                     </Button>
                     <Button type="submit" form="user-form" className="cursor-pointer" disabled={saving}>
-                        {saving ? 'Guardando…' : mode === 'add' ? 'Crear' : 'Guardar'}
+                        {saving ? 'Guardando…' : mode === 'add' ? ((form.password?.length ?? 0) > 0 ? 'Crear' : 'Crear e invitar') : 'Guardar'}
                     </Button>
                 </FormPanelFooter>
         </FormPanel>

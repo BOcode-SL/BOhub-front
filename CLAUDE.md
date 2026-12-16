@@ -45,6 +45,7 @@ src/
 | ----------------------------- | ------------------------------------------- | --------------- |
 | `/login`                      | Login                                       | public          |
 | `/sign/:token`                | Firma SES (sin login, sin CSRF)             | public          |
+| `/invite/:token`              | Invitado elige contraseña y entra (cierra la sesión previa del navegador) | public |
 | `/dashboard`                  | Home (widgets + charts)                     | admin, employee |
 | `/dashboard/clients`          | Clients CRUD                                | admin, employee |
 | `/dashboard/leads`            | Leads list + sheet                          | admin, employee |

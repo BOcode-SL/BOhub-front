@@ -1,4 +1,4 @@
-import { request, apiErrorMessage } from './api';
+import { request, apiErrorMessage, ensureCsrf } from './api';
 
 export type UserRole = 'admin' | 'employee' | 'billing' | 'accountant';
 
@@ -20,6 +20,8 @@ export type HubUser = {
     employeeName?: string | null;
     dni?: string | null;
     category?: string | null;
+    /** Invitado que aún no ha puesto contraseña. */
+    pending?: boolean;
     createdAt?: string;
     updatedAt?: string;
 };
@@ -28,6 +30,8 @@ export type UserInput = {
     name: string;
     email: string;
     password?: string;
+    /** Al crear sin contraseña: usuario invitado (se genera enlace). */
+    invite?: boolean;
     role: UserRole;
     avatarUrl?: string | null;
     employeeName?: string | null;
@@ -73,8 +77,28 @@ export async function getUser(id: number): Promise<HubUser> {
     return request<HubUser>(`/api/users/${id}`, {});
 }
 
-export async function createUser(body: UserInput): Promise<HubUser> {
-    return request<HubUser>('/api/users', { method: 'POST', body });
+/** `inviteUrl` solo llega al crear un usuario sin contraseña (o al regenerar el enlace). */
+export async function createUser(body: UserInput): Promise<HubUser & { inviteUrl?: string }> {
+    return request<HubUser & { inviteUrl?: string }>('/api/users', { method: 'POST', body });
+}
+
+export async function inviteUser(id: number): Promise<{ inviteUrl: string }> {
+    return request<{ inviteUrl: string }>(`/api/users/${id}/invite`, { method: 'POST' });
+}
+
+/** Público: datos del invitado (404 si el enlace no vale o caducó). */
+export async function getInvite(token: string): Promise<{ name: string; email: string }> {
+    return request<{ name: string; email: string }>(`/api/invite/${encodeURIComponent(token)}`, {});
+}
+
+/** Público: fija la contraseña y deja la sesión iniciada. */
+export async function acceptInvite(token: string, password: string, passwordConfirmation: string): Promise<{ role: string }> {
+    await ensureCsrf();
+    const { user } = await request<{ user: { role: string } }>(`/api/invite/${encodeURIComponent(token)}`, {
+        method: 'POST',
+        body: { password, password_confirmation: passwordConfirmation },
+    });
+    return user;
 }
 
 export async function updateUser(id: number, body: UserInput): Promise<HubUser> {
