@@ -20,8 +20,6 @@ import {
     TAX_STATUSES,
     TAX_STATUS_LABELS,
     downloadTaxFilingFile,
-    formatMoney,
-    getBillingSummary,
     ocrTaxFilingPreview,
     type TaxFiling,
     type TaxFilingInput,
@@ -78,7 +76,6 @@ export function TaxFilingSheet({ open, mode, editing, onOpenChange, onSubmit }: 
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
     const [saving, setSaving] = useState(false);
     const [file, setFile] = useState<File | null>(null);
-    const [calculated, setCalculated] = useState<number | null>(null);
     const [ocrLoading, setOcrLoading] = useState(false);
     const [ocrError, setOcrError] = useState<string | null>(null);
 
@@ -90,20 +87,6 @@ export function TaxFilingSheet({ open, mode, editing, onOpenChange, onSubmit }: 
         setOcrError(null);
         setForm(mode === 'add' || !editing ? empty : toForm(editing));
     }, [open, mode, editing]);
-
-    // «Calculado por BOhub»: para 303 / 111 trimestrales, lo que sale del Resumen (para comparar con lo declarado).
-    useEffect(() => {
-        setCalculated(null);
-        const quarter = Number(form.period[0]);
-        if (!open || (form.model !== '303' && form.model !== '111') || ![1, 2, 3, 4].includes(quarter)) return;
-        const ac = new AbortController();
-        void getBillingSummary({ year: Number(form.year), quarter: quarter as 1 | 2 | 3 | 4 }, ac.signal)
-            .then((s) => {
-                if (!ac.signal.aborted) setCalculated(Number(form.model === '303' ? s.ivaBalance : s.irpfPayable));
-            })
-            .catch(() => undefined); // ayuda opcional: si falla, no molesta
-        return () => ac.abort();
-    }, [open, form.model, form.year, form.period]);
 
     function setField<K extends keyof TaxFilingInput>(key: K, value: TaxFilingInput[K]) {
         setForm((prev) => ({ ...prev, [key]: value }));
@@ -270,12 +253,7 @@ export function TaxFilingSheet({ open, mode, editing, onOpenChange, onSubmit }: 
                         </FormField>
                     </div>
 
-                    <FormField
-                        id="tf-amount"
-                        label="Importe (€)"
-                        error={fieldErrors.amount}
-                        description="Positivo = a ingresar · negativo = a devolver o compensar · 0 = sin actividad."
-                    >
+                    <FormField id="tf-amount" label="Importe (€)" error={fieldErrors.amount}>
                         <Input
                             id="tf-amount"
                             type="number"
@@ -285,11 +263,6 @@ export function TaxFilingSheet({ open, mode, editing, onOpenChange, onSubmit }: 
                             aria-invalid={!!fieldErrors.amount}
                             className="bg-card"
                         />
-                        {calculated !== null ? (
-                            <p className="text-xs text-muted-foreground">
-                                Calculado por BOhub: <span className="font-medium text-foreground">{formatMoney(calculated)}</span>
-                            </p>
-                        ) : null}
                     </FormField>
 
                     <FormField id="tf-recipient" label="Organismo" error={fieldErrors.recipient}>
