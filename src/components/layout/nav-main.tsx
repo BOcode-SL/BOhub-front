@@ -2,7 +2,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { SidebarGroup, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarSeparator } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/auth/AuthContext';
-import { accountItems, featureItems, type NavItem } from '@/lib/nav-config';
+import { accountItems, accountantItems, featureItems, type NavItem } from '@/lib/nav-config';
 import type { UserRole } from '@/lib/users';
 
 function NavItemList({ items }: { items: NavItem[] }) {
@@ -51,7 +51,7 @@ export function NavMain() {
     return (
         <>
             <SidebarGroup className="px-1 py-0">
-                <NavItemList items={featureItems} />
+                <NavItemList items={role === 'accountant' ? accountantItems : featureItems} />
             </SidebarGroup>
 
             {showAccount && (

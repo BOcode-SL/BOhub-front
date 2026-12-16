@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router-dom';
+import { useAuth } from '@/auth/AuthContext';
 import { cn } from '@/lib/utils';
 
 const tabs = [
@@ -10,6 +11,10 @@ const tabs = [
 ] as const;
 
 export function BillingTabs() {
+    const { user } = useAuth();
+    // La gestoría navega por el menú lateral: sin pestañas.
+    if (user?.role === 'accountant') return null;
+
     return (
         <nav aria-label="Secciones de facturación" className="flex flex-wrap gap-2 border-b border-border pb-3">
             {tabs.map((tab) => (

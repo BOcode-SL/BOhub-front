@@ -200,36 +200,23 @@ export type BillingMeta = {
     to: number | null;
 };
 
-export type BillingBucket = {
-    count: number;
-    base: string;
-    iva: string;
-    irpf: string;
-    total: string;
-    pendingCount: number;
-    pendingTotal: string;
-};
-
 export type BillingSummary = {
     year: number;
     quarter: number | 'all';
     from: string;
     to: string;
-    income: BillingBucket;
-    expense: BillingBucket;
-    net: string;
-    result?: string;
-    grossIncome?: string;
-    netIncome?: string;
-    pending?: string;
-    grossExpenses?: string;
-    netExpenses?: string;
-    payrollExpenses?: string;
-    ivaCollected?: string;
-    ivaPaid?: string;
-    ivaBalance?: string;
-    irpfPayable?: string;
-    months?: Array<{
+    result: string;
+    grossIncome: string;
+    netIncome: string;
+    pending: string;
+    grossExpenses: string;
+    netExpenses: string;
+    payrollExpenses: string;
+    ivaCollected: string;
+    ivaPaid: string;
+    ivaBalance: string;
+    irpfPayable: string;
+    months: Array<{
         month: number;
         gross: string;
         pending: string;
@@ -378,8 +365,6 @@ export async function previewBillingExport(
 export async function downloadBillingExport(body: {
     year: number;
     month: number;
-    paymentIds: number[];
-    expenseIds: number[];
     confirmed: true;
 }): Promise<void> {
     await ensureCsrf();

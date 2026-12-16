@@ -46,8 +46,21 @@ export function AdminRoute() {
     return <Outlet />;
 }
 
-/** Facturación — admin | billing. */
+/** Facturación (lectura) — admin | billing | accountant. */
 export function BillingRoute() {
+    const { user, loading } = useAuth();
+
+    if (loading) return <LoadingSession />;
+
+    if (user?.role !== 'admin' && user?.role !== 'billing' && user?.role !== 'accountant') {
+        return <Navigate to={homePathForRole(user?.role ?? '')} replace />;
+    }
+
+    return <Outlet />;
+}
+
+/** Facturación (configuración y escritura) — admin | billing. */
+export function BillingWriteRoute() {
     const { user, loading } = useAuth();
 
     if (loading) return <LoadingSession />;

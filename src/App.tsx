@@ -1,6 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider } from '@/auth/AuthContext';
-import { AdminRoute, BillingRoute, OpsRoute, ProtectedRoute, PublicOnlyRoute } from '@/auth/RouteGuards';
+import { AdminRoute, BillingRoute, BillingWriteRoute, OpsRoute, ProtectedRoute, PublicOnlyRoute } from '@/auth/RouteGuards';
 import { AppLayout } from '@/components/layout/app-layout';
 import { Toaster } from '@/components/ui/toast';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -70,7 +70,9 @@ export default function App() {
                                     <Route path="billing/income" element={<IncomePage />} />
                                     <Route path="billing/expenses" element={<ExpensesPage />} />
                                     <Route path="billing/payrolls" element={<PayrollsPage />} />
-                                    <Route path="billing/settings" element={<BillingSettingsPage />} />
+                                    <Route element={<BillingWriteRoute />}>
+                                        <Route path="billing/settings" element={<BillingSettingsPage />} />
+                                    </Route>
                                 </Route>
 
                                 <Route element={<AdminRoute />}>

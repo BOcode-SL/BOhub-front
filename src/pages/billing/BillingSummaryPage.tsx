@@ -76,11 +76,11 @@ export function BillingSummaryPage() {
         setSearchParams({ year: String(nextYear), quarter: String(nextQuarter) });
     }
 
-    const resultValue = summary ? Number(summary.result ?? summary.net ?? 0) : 0;
+    const resultValue = summary ? Number(summary.result) : 0;
     const grossResultValue = summary
-        ? Number(summary.grossIncome ?? summary.income.total ?? 0) -
-          Number(summary.grossExpenses ?? summary.expense.total ?? 0) -
-          Number(summary.payrollExpenses ?? 0)
+        ? Number(summary.grossIncome) -
+          Number(summary.grossExpenses) -
+          Number(summary.payrollExpenses)
         : 0;
 
     return (
@@ -164,7 +164,7 @@ export function BillingSummaryPage() {
                         />
                         <SummaryCard
                             title="Beneficio neto"
-                            value={formatMoney(summary.result ?? summary.net)}
+                            value={formatMoney(summary.result)}
                             hint="Neto ingresos − Neto gastos − Nóminas"
                             valueClassName={resultValue >= 0 ? 'text-primary' : 'text-destructive'}
                         />
@@ -172,11 +172,11 @@ export function BillingSummaryPage() {
 
                     <SummarySection title="Ingresos">
                         <div className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                            <SummaryCard title="Bruto" value={formatMoney(summary.grossIncome ?? summary.income.total)} />
-                            <SummaryCard title="Neto" value={formatMoney(summary.netIncome ?? summary.income.total)} />
+                            <SummaryCard title="Bruto" value={formatMoney(summary.grossIncome)} />
+                            <SummaryCard title="Neto" value={formatMoney(summary.netIncome)} />
                             <SummaryCard
                                 title="Pendiente"
-                                value={formatMoney(summary.pending ?? summary.income.pendingTotal)}
+                                value={formatMoney(summary.pending)}
                             />
                         </div>
                     </SummarySection>
@@ -185,11 +185,11 @@ export function BillingSummaryPage() {
                         <div className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                             <SummaryCard
                                 title="Bruto"
-                                value={formatMoney(summary.grossExpenses ?? summary.expense.total)}
+                                value={formatMoney(summary.grossExpenses)}
                             />
                             <SummaryCard
                                 title="Neto"
-                                value={formatMoney(summary.netExpenses ?? summary.expense.total)}
+                                value={formatMoney(summary.netExpenses)}
                             />
                             <SummaryCard title="Nóminas" value={formatMoney(summary.payrollExpenses ?? '0')} />
                         </div>

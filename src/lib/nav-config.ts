@@ -32,7 +32,15 @@ export type NavItem = {
 };
 
 export const featureItems: NavItem[] = [
-    { title: 'Inicio', url: '/dashboard', icon: Home, end: true, mobilePrimary: true, mobileLabel: 'Inicio' },
+    {
+        title: 'Inicio',
+        url: '/dashboard',
+        icon: Home,
+        end: true,
+        roles: ['admin', 'employee'],
+        mobilePrimary: true,
+        mobileLabel: 'Inicio',
+    },
     {
         title: 'Clientes',
         url: '/dashboard/clients',
@@ -101,6 +109,14 @@ export const featureItems: NavItem[] = [
     },
 ];
 
+/** Sidebar de la gestoría: sin pestañas de Facturación, cada sección va directa en el menú. */
+export const accountantItems: NavItem[] = [
+    { title: 'Inicio', url: '/dashboard/billing', icon: Home, end: true },
+    { title: 'Ingresos', url: '/dashboard/billing/income', icon: TrendingUp },
+    { title: 'Gastos', url: '/dashboard/billing/expenses', icon: TrendingDown },
+    { title: 'Nóminas', url: '/dashboard/billing/payrolls', icon: Banknote },
+];
+
 export const accountItems: NavItem[] = [
     {
         title: 'Usuarios',
@@ -119,7 +135,7 @@ export const billingMobileItems: NavItem[] = [
 ];
 
 export function getMobilePrimaryItems(role: UserRole): NavItem[] {
-    if (role === 'billing') {
+    if (role === 'billing' || role === 'accountant') {
         return billingMobileItems;
     }
     return featureItems.filter((item) => item.mobilePrimary && (!item.roles || item.roles.includes(role)));
@@ -127,6 +143,9 @@ export function getMobilePrimaryItems(role: UserRole): NavItem[] {
 
 /** Rutas secundarias para el menú flotante móvil (no están en la bottom bar). */
 export function getMobileMenuItems(role: UserRole): NavItem[] {
+    // La gestoría no tiene Configuración: el menú solo trae el cierre de sesión.
+    if (role === 'accountant') return [];
+
     if (role === 'billing') {
         return [
             {

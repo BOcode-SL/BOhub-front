@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useAuth } from '@/auth/AuthContext';
 import { AppSelect } from '@/components/app-select';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -27,128 +28,61 @@ const MONTH_ITEMS = Array.from({ length: 12 }, (_, i) => ({
 
 const MONTH_SHORT = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 
-function defaultIds(items: BillingExportItem[]): Set<number> {
-    return new Set(items.filter((i) => i.hasFile).map((i) => i.id));
-}
-
-function ExportChecklist({
-    title,
-    items,
-    selected,
-    onChange,
-    disabled,
-}: {
-    title: string;
-    items: BillingExportItem[];
-    selected: Set<number>;
-    onChange: (next: Set<number>) => void;
-    disabled?: boolean;
-}) {
-    const withFile = items.filter((i) => i.hasFile);
-
-    function setAll(on: boolean) {
-        const next = new Set(selected);
-        for (const i of withFile) {
-            if (on) next.add(i.id);
-            else next.delete(i.id);
-        }
-        onChange(next);
-    }
-
+function ExportList({ title, items }: { title: string; items: BillingExportItem[] }) {
     return (
         <div className="min-w-0 space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-sm font-medium text-foreground">{title}</p>
-                <div className="flex gap-1">
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="h-7 cursor-pointer px-2 text-xs"
-                        disabled={disabled || withFile.length === 0}
-                        onClick={() => setAll(true)}
-                    >
-                        Todos
-                    </Button>
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="h-7 cursor-pointer px-2 text-xs"
-                        disabled={disabled || withFile.length === 0}
-                        onClick={() => setAll(false)}
-                    >
-                        Ninguno
-                    </Button>
-                </div>
-            </div>
+            <p className="text-sm font-medium text-foreground">{title}</p>
             {items.length === 0 ? (
                 <p className="text-sm text-muted-foreground">Ninguno en este mes.</p>
             ) : (
                 <ul className="max-h-48 space-y-1 overflow-y-auto rounded-md border border-border p-2">
-                    {items.map((item) => {
-                        const can = item.hasFile;
-                        return (
-                            <li key={item.id}>
-                                <label
-                                    className={cn(
-                                        'flex items-start gap-2 rounded-md px-1.5 py-1 text-sm',
-                                        can ? 'cursor-pointer hover:bg-muted/50' : 'cursor-not-allowed opacity-60',
-                                    )}
-                                >
-                                    <input
-                                        type="checkbox"
-                                        className="mt-0.5 size-4 shrink-0 accent-primary"
-                                        checked={can && selected.has(item.id)}
-                                        disabled={!can || disabled}
-                                        onChange={(e) => {
-                                            const next = new Set(selected);
-                                            if (e.target.checked) next.add(item.id);
-                                            else next.delete(item.id);
-                                            onChange(next);
-                                        }}
-                                    />
-                                    <span className="min-w-0 flex-1">
-                                        <span className="block truncate font-medium text-foreground">{item.label}</span>
-                                        <span className="block text-xs text-muted-foreground">
-                                            {item.date ?? '—'} · {formatMoney(item.totalAmount)}
-                                            {!can ? ' · Sin archivo en BOhub' : null}
-                                        </span>
-                                    </span>
-                                </label>
-                            </li>
-                        );
-                    })}
+                    {items.map((item) => (
+                        <li key={item.id} className="flex items-start gap-2 rounded-md px-1.5 py-1 text-sm">
+                            <span className="min-w-0 flex-1">
+                                <span className="block truncate font-medium text-foreground">{item.label}</span>
+                                <span className="block text-xs text-muted-foreground">
+                                    {item.date ?? '—'} · {formatMoney(item.totalAmount)}
+                                </span>
+                            </span>
+                            <span
+                                className={cn(
+                                    'shrink-0 text-xs font-medium',
+                                    item.hasFile ? 'text-muted-foreground' : 'text-amber-500',
+                                )}
+                            >
+                                {item.hasFile ? 'Con archivo' : 'Sin archivo'}
+                            </span>
+                        </li>
+                    ))}
                 </ul>
             )}
         </div>
     );
 }
 
-/** Export mensual gestoría: periodo → exclusión → confirm → ZIP. */
+/** Export mensual gestoría: periodo → comprobación de archivos → confirm → ZIP (todo el mes, o nada). */
 export function BillingExportDialog({ open, onOpenChange, defaultYear }: Props) {
+    const { user } = useAuth();
+    const canUpload = user?.role !== 'accountant';
     const now = new Date();
     const [step, setStep] = useState<1 | 2 | 3>(1);
     const [year, setYear] = useState(defaultYear ?? now.getFullYear());
     const [month, setMonth] = useState(now.getMonth() + 1);
     const [preview, setPreview] = useState<BillingExportPreview | null>(null);
-    const [paymentIds, setPaymentIds] = useState<Set<number>>(new Set());
-    const [expenseIds, setExpenseIds] = useState<Set<number>>(new Set());
     const [confirmed, setConfirmed] = useState(false);
     const [loadingPreview, setLoadingPreview] = useState(false);
     const [busy, setBusy] = useState(false);
 
     const years = Array.from({ length: 6 }, (_, i) => now.getFullYear() - i);
-    const selectedCount = paymentIds.size + expenseIds.size;
+    const total = preview ? preview.payments.length + preview.expenses.length : 0;
     const missingCount = preview
         ? preview.payments.filter((p) => !p.hasFile).length + preview.expenses.filter((e) => !e.hasFile).length
         : 0;
+    const canContinue = total > 0 && missingCount === 0;
 
     function reset() {
         setStep(1);
         setPreview(null);
-        setPaymentIds(new Set());
-        setExpenseIds(new Set());
         setConfirmed(false);
         setLoadingPreview(false);
         setBusy(false);
@@ -174,8 +108,6 @@ export function BillingExportDialog({ open, onOpenChange, defaultYear }: Props) 
         try {
             const data = await previewBillingExport({ year, month });
             setPreview(data);
-            setPaymentIds(defaultIds(data.payments));
-            setExpenseIds(defaultIds(data.expenses));
             setConfirmed(false);
             setStep(2);
         } catch (err) {
@@ -186,14 +118,12 @@ export function BillingExportDialog({ open, onOpenChange, defaultYear }: Props) 
     }
 
     async function generateZip() {
-        if (!confirmed || selectedCount === 0) return;
+        if (!confirmed || !canContinue) return;
         setBusy(true);
         try {
             await downloadBillingExport({
                 year,
                 month,
-                paymentIds: [...paymentIds],
-                expenseIds: [...expenseIds],
                 confirmed: true,
             });
             toastSuccess('ZIP de gestoría descargado');
@@ -213,8 +143,8 @@ export function BillingExportDialog({ open, onOpenChange, defaultYear }: Props) 
                 <DialogHeader>
                     <DialogTitle>Exportar para gestoría</DialogTitle>
                     <DialogDescription>
-                        {step === 1 && 'Elige el mes. Solo se incluyen archivos guardados en BOhub.'}
-                        {step === 2 && 'Desmarca lo que no quieras enviar. Los sin archivo no se pueden incluir.'}
+                        {step === 1 && 'Elige el mes. Se exporta todo el mes y todos los archivos deben estar guardados en BOhub.'}
+                        {step === 2 && 'Comprobamos que todos los archivos del mes estén en BOhub.'}
                         {step === 3 && 'Revisa el resumen y confirma antes de generar el ZIP.'}
                     </DialogDescription>
                 </DialogHeader>
@@ -252,26 +182,23 @@ export function BillingExportDialog({ open, onOpenChange, defaultYear }: Props) 
 
                 {step === 2 && preview && (
                     <div className="space-y-4">
-                        {missingCount > 0 ? (
+                        {total === 0 ? (
+                            <p className="text-sm text-amber-500">No hay ingresos ni gastos exportables en {periodLabel}.</p>
+                        ) : missingCount > 0 ? (
                             <p className="text-sm text-amber-500">
-                                {missingCount} sin archivo en BOhub (no se pueden incluir).
+                                Faltan {missingCount} archivos en BOhub.{' '}
+                                {canUpload
+                                    ? 'Sube cada archivo desde Ingresos / Gastos y vuelve a comprobar'
+                                    : 'Avisa a BOcode para que los suban y vuelve a comprobar'}
+                                : no se puede exportar el mes hasta que estén todos.
                             </p>
-                        ) : null}
-                        <ExportChecklist
-                            title="Ingresos"
-                            items={preview.payments}
-                            selected={paymentIds}
-                            onChange={setPaymentIds}
-                            disabled={busy}
-                        />
-                        <ExportChecklist
-                            title="Gastos"
-                            items={preview.expenses}
-                            selected={expenseIds}
-                            onChange={setExpenseIds}
-                            disabled={busy}
-                        />
-                        <p className="text-sm text-muted-foreground">{selectedCount} archivos seleccionados</p>
+                        ) : (
+                            <p className="text-sm text-muted-foreground">
+                                Todos los archivos están en BOhub ({total}). Listo para exportar.
+                            </p>
+                        )}
+                        <ExportList title="Ingresos" items={preview.payments} />
+                        <ExportList title="Gastos" items={preview.expenses} />
                     </div>
                 )}
 
@@ -284,11 +211,11 @@ export function BillingExportDialog({ open, onOpenChange, defaultYear }: Props) 
                             </div>
                             <div className="flex justify-between gap-4">
                                 <dt className="text-muted-foreground">Ingresos</dt>
-                                <dd className="font-medium text-foreground">{paymentIds.size}</dd>
+                                <dd className="font-medium text-foreground">{preview?.payments.length ?? 0}</dd>
                             </div>
                             <div className="flex justify-between gap-4">
                                 <dt className="text-muted-foreground">Gastos</dt>
-                                <dd className="font-medium text-foreground">{expenseIds.size}</dd>
+                                <dd className="font-medium text-foreground">{preview?.expenses.length ?? 0}</dd>
                             </div>
                         </dl>
                         <label className="flex cursor-pointer items-start gap-2 text-sm">
@@ -344,20 +271,31 @@ export function BillingExportDialog({ open, onOpenChange, defaultYear }: Props) 
                             </Button>
                         )}
                         {step === 2 && (
-                            <Button
-                                type="button"
-                                className="cursor-pointer"
-                                disabled={selectedCount === 0}
-                                onClick={() => setStep(3)}
-                            >
-                                Continuar
-                            </Button>
+                            <>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    className="cursor-pointer"
+                                    disabled={loadingPreview}
+                                    onClick={() => void loadPreviewAndContinue()}
+                                >
+                                    {loadingPreview ? 'Comprobando…' : 'Volver a comprobar'}
+                                </Button>
+                                <Button
+                                    type="button"
+                                    className="cursor-pointer"
+                                    disabled={!canContinue}
+                                    onClick={() => setStep(3)}
+                                >
+                                    Continuar
+                                </Button>
+                            </>
                         )}
                         {step === 3 && (
                             <Button
                                 type="button"
                                 className="cursor-pointer"
-                                disabled={!confirmed || busy || selectedCount === 0}
+                                disabled={!confirmed || busy || !canContinue}
                                 onClick={() => void generateZip()}
                             >
                                 {busy ? 'Generando…' : 'Generar ZIP'}

@@ -50,10 +50,10 @@ src/
 | `/dashboard/leads`            | Leads list + sheet                          | admin, employee |
 | `/dashboard/projects`         | Projects list                               | admin, employee |
 | `/dashboard/projects/:id`     | Project detail (Resumen/Config; Horas+Pagos = admin) | admin, employee |
-| `/dashboard/billing`          | Billing summary (quarter default) + KPIs + chart | admin, billing  |
-| `/dashboard/billing/income`   | Payments (admin+billing mutate). Installments. | admin, billing  |
-| `/dashboard/billing/expenses` | Expenses (admin+billing mutate). Installments. | admin, billing  |
-| `/dashboard/billing/payrolls` | Payrolls (admin+billing mutate)            | admin, billing  |
+| `/dashboard/billing`          | Billing summary (quarter default) + KPIs + chart + Exportar para gestoría (mes completo, todo-o-nada: paso 2 = comprobación de archivos) | admin, billing, accountant |
+| `/dashboard/billing/income`   | Payments (admin+billing mutate). Installments. | admin, billing, accountant (lectura) |
+| `/dashboard/billing/expenses` | Expenses (admin+billing mutate). Installments. | admin, billing, accountant (lectura) |
+| `/dashboard/billing/payrolls` | Payrolls (admin+billing mutate)            | admin, billing, accountant (lectura) |
 | `/dashboard/billing/settings` | Emisor/IBAN + numeración factura (`numberPrefix`/`nextSequence`) | admin, billing  |
 | `/dashboard/timer`            | Live timer + Mis horas / Equipo / Analytics | admin, employee |
 | `/dashboard/emails`           | Templates                                   | admin           |
@@ -67,9 +67,9 @@ src/
 | `/dashboard/website-analysis` | Histórico y listado de análisis web         | admin, employee |
 | `/dashboard/website-analysis/:domain` | Detalle (auditoría completa y selector de histórico) | admin, employee |
 
-Legacy: `/app` → `/dashboard`. Post-login: `billing` → `/dashboard/billing`; resto → `/dashboard`.
+Legacy: `/app` → `/dashboard`. Post-login: `billing`/`accountant` → `/dashboard/billing`; resto → `/dashboard`.
 
-Roles: `admin` | `employee` | `billing`.
+Roles: `admin` | `employee` | `billing` | `accountant` (Gestoría: billing en solo lectura, sin Configuración, sin pestañas `BillingTabs`; sidebar propio `accountantItems` = Inicio (→ `/dashboard/billing`), Ingresos, Gastos, Nóminas; `LedgerListPage` usa el modo `view` de los sheets cuando `!canMutate`; guard `BillingWriteRoute` para `/billing/settings`).
 
 Auth: Sanctum **SPA session cookie** (httpOnly) via `credentials: 'include'` + CSRF (`/sanctum/csrf-cookie`, `X-XSRF-TOKEN`) in `lib/api.ts`. No `bohub_token` / Bearer. After API cutover, users must re-login.
 
@@ -133,7 +133,7 @@ Breakpoint **768px** (`useIsMobile()`). Plan: `../prompts/PLAN_mobile_nav_drawer
 
 - Visible **`md:hidden`** — fixed bottom, `z-30`, safe-area padding.
 - **admin/employee:** Inicio, Clientes, Proyectos, Timer + **Menú** (panel flotante con rutas secundarias + logout).
-- **billing:** Resumen, Ingresos, Gastos, Nóminas + Menú (Configuración + logout).
+- **billing:** Resumen, Ingresos, Gastos, Nóminas + Menú (Configuración + logout). **accountant:** igual, Menú solo con logout.
 - Nav items from `lib/nav-config.ts` (`mobilePrimary`, `getMobileMenuItems`, `billingMobileItems`).
 - `MobileFloatingMenu`: panel sobre la bottom bar (`z-50`); no abre sidebar Sheet.
 - Header hamburger (`SidebarTrigger`): **oculto en móvil** (`md:hidden` en trigger) — nav principal = bottom bar.

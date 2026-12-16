@@ -1145,6 +1145,15 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                                                                     ? 'Descargar PDF'
                                                                     : 'Vista borrador PDF'}
                                                             </DropdownMenuItem>
+                                                        ) : isPayrollLayout && row.storageKey?.trim() ? (
+                                                            <DropdownMenuItem
+                                                                className="cursor-pointer"
+                                                                disabled={pdfBusyId === row.id}
+                                                                onClick={() => void handleDownloadPayrollFile(row)}
+                                                            >
+                                                                <Download />
+                                                                Descargar PDF
+                                                            </DropdownMenuItem>
                                                         ) : !isPayrollLayout && row.storageKey?.trim() ? (
                                                             <DropdownMenuItem
                                                                 className="cursor-pointer"
@@ -1213,6 +1222,7 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                 onSubmit: handleSave,
                 onReload: reload,
                 onSendInvoice:
+                    canMutate &&
                     invoiceActions &&
                     editing &&
                     isPaymentIssued(editing.status) &&
@@ -1220,7 +1230,7 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                         ? () => setSendTarget(editing)
                         : undefined,
                 onSendReminder:
-                    invoiceActions && editing && canRemindPayment(asPayment(editing))
+                    canMutate && invoiceActions && editing && canRemindPayment(asPayment(editing))
                         ? () => setReminderTarget(editing)
                         : undefined,
             })}

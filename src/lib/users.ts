@@ -1,13 +1,14 @@
 import { request, apiErrorMessage } from './api';
 
-export type UserRole = 'admin' | 'employee' | 'billing';
+export type UserRole = 'admin' | 'employee' | 'billing' | 'accountant';
 
-export const USER_ROLES: UserRole[] = ['admin', 'employee', 'billing'];
+export const USER_ROLES: UserRole[] = ['admin', 'employee', 'billing', 'accountant'];
 
 export const USER_ROLE_LABELS: Record<UserRole, string> = {
     admin: 'Administrador',
     employee: 'Empleado',
     billing: 'Facturación',
+    accountant: 'Gestoría',
 };
 
 export type HubUser = {
@@ -49,7 +50,7 @@ export type PaginatedUsers = {
 };
 
 export function homePathForRole(role: string): string {
-    return role === 'billing' ? '/dashboard/billing' : '/dashboard';
+    return role === 'billing' || role === 'accountant' ? '/dashboard/billing' : '/dashboard';
 }
 
 export async function listUsers(
