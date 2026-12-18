@@ -12,6 +12,8 @@ export type Client = {
     postalCode: string | null;
     country: string | null;
     notes: string | null;
+    /** true = no se le envía el recordatorio semanal de cobro */
+    skipPaymentReminders?: boolean;
     hasPendingInvoices?: boolean;
     createdAt?: string;
     updatedAt?: string;
@@ -28,6 +30,7 @@ export type ClientInput = {
     postalCode?: string | null;
     country?: string | null;
     notes?: string | null;
+    skipPaymentReminders?: boolean;
 };
 
 export type ClientsMeta = {

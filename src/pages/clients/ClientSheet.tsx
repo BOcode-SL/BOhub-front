@@ -27,6 +27,7 @@ const emptyForm: ClientInput = {
     postalCode: '',
     country: 'España',
     notes: '',
+    skipPaymentReminders: false,
 };
 
 function toForm(c: Client): ClientInput {
@@ -41,6 +42,7 @@ function toForm(c: Client): ClientInput {
         postalCode: c.postalCode ?? '',
         country: c.country ?? 'España',
         notes: c.notes ?? '',
+        skipPaymentReminders: c.skipPaymentReminders ?? false,
     };
 }
 
@@ -126,6 +128,7 @@ export function ClientSheet({ open, mode, client, onOpenChange, onSubmit }: Clie
                 postalCode: form.postalCode?.toString().trim() || null,
                 country: form.country?.toString().trim() || 'España',
                 notes: form.notes?.toString().trim() || null,
+                skipPaymentReminders: !!form.skipPaymentReminders,
             });
             onOpenChange(false);
         } catch (err) {
@@ -267,6 +270,20 @@ export function ClientSheet({ open, mode, client, onOpenChange, onSubmit }: Clie
                             aria-invalid={!!fieldErrors.notes}
                         />
                     </FormField>
+                    <label className="flex cursor-pointer items-start gap-2 text-sm">
+                        <input
+                            type="checkbox"
+                            checked={!!form.skipPaymentReminders}
+                            onChange={(e) => setField('skipPaymentReminders', e.target.checked)}
+                            className="mt-0.5 size-4 cursor-pointer accent-primary"
+                        />
+                        <span>
+                            No enviar recordatorios de cobro
+                            <span className="block text-xs text-muted-foreground">
+                                Los viernes a las 9:00 se avisa de las facturas pendientes; con esto marcado, a este cliente no.
+                            </span>
+                        </span>
+                    </label>
                 </form>
                 )}
 

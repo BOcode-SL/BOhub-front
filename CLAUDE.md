@@ -169,7 +169,7 @@ CRUD / form sheets → **`FormPanel`** + `FormPanelHeader` / `FormPanelFooter` /
 | `api.ts`         | `request()`, CSRF, auth helpers, `ApiError.fieldErrors` |
 | `toast.ts`       | `toastSuccess` / `toastError` (shadcn Base Toast) |
 | `users.ts`       | users CRUD + role labels             |
-| `clients.ts`     | clients CRUD                         |
+| `clients.ts`     | clients CRUD (+ `skipPaymentReminders`: sin recordatorio semanal de cobro) |
 | `projects.ts`    | projects, summary/sync, options cache |
 | `jira.ts`        | Jira spaces/search/changelog (no token) |
 | `billing.ts`     | payments, expenses, payrolls, tax filings, summary, installments |
