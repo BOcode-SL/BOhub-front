@@ -6,6 +6,7 @@ import { ListPageShell } from '@/components/list-page-shell';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ApiError, flattenFieldErrors } from '@/lib/api';
 import {
@@ -38,6 +39,7 @@ const empty: InvoiceSettingsInput = {
     bankName: '',
     numberPrefix: '{year}-',
     nextSequence: 1,
+    inboxSenders: [],
 };
 
 const SAMPLE_EMAIL_VARS: Record<string, string> = {
@@ -74,13 +76,14 @@ const SECTIONS = [
     { id: 'factura', label: 'Datos de factura' },
     { id: 'email', label: 'Email al cliente' },
     { id: 'recordatorio', label: 'Recordatorio de pago' },
+    { id: 'gastos', label: 'Email de gastos' },
 ] as const;
 
 type Section = (typeof SECTIONS)[number]['id'];
 
 function sectionFromSearch(searchParams: URLSearchParams): Section {
     const s = searchParams.get('section');
-    return s === 'email' || s === 'recordatorio' ? s : 'factura';
+    return s === 'email' || s === 'recordatorio' || s === 'gastos' ? s : 'factura';
 }
 
 function formFromSettings(
@@ -106,6 +109,7 @@ function formFromSettings(
         bankName: s.bankName ?? '',
         numberPrefix: s.numberPrefix || '{year}-',
         nextSequence: s.nextSequence >= 1 ? s.nextSequence : 1,
+        inboxSenders: s.inboxSenders ?? [],
     };
 }
 
@@ -136,6 +140,7 @@ export function BillingSettingsPage() {
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+    const [sendersText, setSendersText] = useState('');
 
     const nextPreview = useMemo(
         () => previewNextInvoiceNumber(form.numberPrefix || '{year}-', Number(form.nextSequence) || 1),
@@ -150,6 +155,7 @@ export function BillingSettingsPage() {
                 const s = await getInvoiceSettings();
                 if (cancelled) return;
                 setForm(formFromSettings(s));
+                setSendersText((s.inboxSenders ?? []).join('\n'));
                 setReadyToEmit(s.readyToEmit ?? true);
             } catch (err) {
                 if (!cancelled) toastError(err);
@@ -200,10 +206,12 @@ export function BillingSettingsPage() {
                 bankName: form.bankName?.toString().trim() || null,
                 numberPrefix: form.numberPrefix.trim() || '{year}-',
                 nextSequence: Math.max(1, Math.floor(Number(form.nextSequence) || 1)),
+                inboxSenders: form.inboxSenders ?? [],
             });
             setForm(formFromSettings(saved));
+            setSendersText((saved.inboxSenders ?? []).join('\n'));
             setReadyToEmit(saved.readyToEmit ?? true);
-            toastSuccess('Configuración de factura guardada');
+            toastSuccess('Configuración guardada');
         } catch (err) {
             if (err instanceof ApiError && err.fieldErrors) {
                 setFieldErrors(flattenFieldErrors(err.fieldErrors));
@@ -431,6 +439,44 @@ export function BillingSettingsPage() {
                                     {saving ? 'Guardando…' : 'Guardar datos de factura'}
                                 </Button>
                             </div>
+                        </form>
+                    ) : section === 'gastos' ? (
+                        <form className="grid max-w-2xl gap-6" noValidate onSubmit={(e) => void onSubmit(e)}>
+                            <Card className="gap-4 py-4">
+                                <CardHeader className="px-4">
+                                    <CardTitle>Remitentes permitidos</CardTitle>
+                                    <CardDescription>
+                                        El buzón de facturas solo crea gastos con adjuntos de estos remitentes. Uno por línea: un email
+                                        (<code className="rounded bg-muted px-1">proveedor@x.com</code>) o un dominio completo (
+                                        <code className="rounded bg-muted px-1">@bocode.es</code>). Sin ninguno, no se procesa nada.
+                                    </CardDescription>
+                                </CardHeader>
+                                <CardContent className="grid gap-4 px-4">
+                                    <FormField id="inbox-senders" label="Remitentes" error={fieldErrors['inboxSenders'] ?? fieldErrors['inboxSenders.0']}>
+                                        <Textarea
+                                            id="inbox-senders"
+                                            rows={8}
+                                            placeholder={'@bocode.es\nproveedor@x.com'}
+                                            value={sendersText}
+                                            onChange={(e) => {
+                                                setSendersText(e.target.value);
+                                                setField(
+                                                    'inboxSenders',
+                                                    e.target.value
+                                                        .split(/[\n,;]+/)
+                                                        .map((x) => x.trim())
+                                                        .filter(Boolean),
+                                                );
+                                            }}
+                                            aria-invalid={!!(fieldErrors['inboxSenders'] ?? fieldErrors['inboxSenders.0'])}
+                                            className="bg-card font-mono"
+                                        />
+                                    </FormField>
+                                    <Button type="submit" disabled={saving} className="w-fit cursor-pointer">
+                                        {saving ? 'Guardando…' : 'Guardar remitentes'}
+                                    </Button>
+                                </CardContent>
+                            </Card>
                         </form>
                     ) : (
                         <EmailTemplateEditor key={section} {...EDITORS[section]} />

@@ -56,7 +56,7 @@ src/
 | `/dashboard/billing/expenses` | Expenses (admin+billing mutate). Installments. | admin, billing, accountant (lectura) |
 | `/dashboard/billing/payrolls` | Payrolls (admin+billing mutate)            | admin, billing, accountant (lectura) |
 | `/dashboard/billing/taxes`   | Declaraciones de impuestos AEAT (modelos 303/111…; NO son gasto). Tabla propia `TaxFilingsPage` + `TaxFilingSheet` (modo `view` para `accountant`) | admin, billing, accountant (lectura) |
-| `/dashboard/billing/settings` | Emisor/IBAN + numeración factura (`numberPrefix`/`nextSequence`) | admin, billing  |
+| `/dashboard/billing/settings` | Emisor/IBAN + numeración factura (`numberPrefix`/`nextSequence`) + pestaña «Email de gastos» (remitentes permitidos del buzón facturas@, `inboxSenders`) | admin, billing  |
 | `/dashboard/timer`            | Live timer + Mis horas / Equipo / Analytics | admin, employee |
 | `/dashboard/emails`           | Templates                                   | admin           |
 | `/dashboard/emails/messages`  | Sent + scheduled (tabs)                     | admin           |

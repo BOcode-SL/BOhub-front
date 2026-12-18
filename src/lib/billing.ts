@@ -1115,6 +1115,8 @@ export type InvoiceSettings = {
     bankName: string | null;
     numberPrefix: string;
     nextSequence: number;
+    /** Remitentes permitidos del buzón facturas@: email exacto o @dominio */
+    inboxSenders?: string[];
     readyToEmit?: boolean;
 };
 
@@ -1133,6 +1135,7 @@ export type InvoiceSettingsInput = {
     bankName?: string | null;
     numberPrefix: string;
     nextSequence: number;
+    inboxSenders?: string[];
 };
 
 /** Resolve `{year}` in invoice number prefix (client preview). */
