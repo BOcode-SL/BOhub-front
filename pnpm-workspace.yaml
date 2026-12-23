@@ -1,0 +1,6 @@
+# Parches de seguridad en dependencias indirectas de herramientas de build
+overrides:
+  'fast-uri@<3.1.9': ^3.1.9
+  'brace-expansion@<2.1.7': ^2.1.8
+  'serialize-javascript@<7.1.3': ^7.1.6
+  'terser@<5.51.3': ^5.51.4
