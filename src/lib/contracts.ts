@@ -53,6 +53,8 @@ export const CONTRACT_EVENT_LABELS: Record<string, string> = {
     cancelled: 'Cancelado',
     expired: 'Caducado',
     pack_sent: 'Pack enviado',
+    signer_updated: 'Firmante corregido',
+    link_copied: 'Enlace generado',
 };
 
 export type ContractClient = { id: number; name: string; hasPendingInvoices?: boolean };
@@ -314,6 +316,11 @@ export async function updateSigner(
         method: 'PATCH',
         body,
     });
+}
+
+export async function createSignLink(contractId: number, signerId: number): Promise<string> {
+    const res = await request<{ url: string }>(`/api/contracts/${contractId}/signers/${signerId}/link`, { method: 'POST' });
+    return res.url;
 }
 
 export async function deleteSigner(contractId: number, signerId: number): Promise<void> {

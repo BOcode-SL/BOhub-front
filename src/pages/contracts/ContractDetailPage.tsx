@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, lazy, Suspense } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ChevronDown, ChevronUp, Download, FilePen, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronUp, Download, FilePen, Link2, Pencil, Plus, Trash2 } from 'lucide-react';
 import { ClientPendingMark } from '@/components/client-pending-mark';
 import { EntitySelect } from '@/components/entity-select';
 import { FormField } from '@/components/form-field';
@@ -20,6 +20,7 @@ import {
     CONTRACT_STATUS_LABELS,
     addSigner,
     cancelContract,
+    createSignLink,
     deleteDocument,
     deleteSigner,
     downloadContractPack,
@@ -91,6 +92,8 @@ export function ContractDetailPage() {
     const [fieldsDirty, setFieldsDirty] = useState(false);
     const [blobUrls, setBlobUrls] = useState<Record<number, string>>({});
     const [selectedSignerId, setSelectedSignerId] = useState<number | null>(null);
+    const [editing, setEditing] = useState<{ id: number; name: string; email: string } | null>(null);
+    const [signLink, setSignLink] = useState<string | null>(null);
     const [confirm, setConfirm] = useState<'send' | 'cancel' | null>(null);
 
     const draft = contract ? isDraft(contract.status) : false;
@@ -287,6 +290,42 @@ export function ContractDetailPage() {
         }
     }
 
+    async function saveSigner(e: FormEvent) {
+        e.preventDefault();
+        if (!contract || !editing) return;
+        setSaving(true);
+        try {
+            await updateSigner(contract.id, editing.id, { name: editing.name.trim(), email: editing.email.trim() });
+            setEditing(null);
+            toastSuccess('Firmante actualizado');
+        } catch (err) {
+            toastError(err);
+        } finally {
+            // Reload even on failure: the change may be saved and only the email send failed.
+            await reload().catch(toastError);
+            setSaving(false);
+        }
+    }
+
+    async function copySignLink(signerId: number) {
+        if (!contract) return;
+        setSaving(true);
+        try {
+            const url = await createSignLink(contract.id, signerId);
+            try {
+                await navigator.clipboard.writeText(url);
+                toastSuccess('Enlace copiado. Los enlaces anteriores ya no valen.');
+            } catch {
+                setSignLink(url); // Safari may block the clipboard after a request
+            }
+            await reload();
+        } catch (err) {
+            toastError(err);
+        } finally {
+            setSaving(false);
+        }
+    }
+
     async function moveSigner(index: number, dir: -1 | 1) {
         const signers = contract?.signers ?? [];
         const other = signers[index + dir];
@@ -435,6 +474,8 @@ export function ContractDetailPage() {
     }
 
     const status = contract.status as ContractStatus;
+    const open = status === 'sent' || status === 'partially_signed';
+    const currentSignerId = contract.signers?.find((s) => s.status === 'pending')?.id;
 
     return (
         <div className="flex flex-col gap-6">
@@ -666,6 +707,16 @@ export function ContractDetailPage() {
                                     </span>
                                     {isBocodeSigner(s) ? <Badge variant="outline">BOcode</Badge> : null}
                                     <Badge variant="outline">{s.status === 'signed' ? 'Firmado' : s.status === 'declined' ? 'Declinó' : 'Pendiente'}</Badge>
+                                    {open && s.status === 'pending' && s.id === currentSignerId ? (
+                                        <Button type="button" size="icon-xs" variant="ghost" title="Copiar enlace de firma" aria-label="Copiar enlace de firma" disabled={saving} onClick={() => void copySignLink(s.id)}>
+                                            <Link2 />
+                                        </Button>
+                                    ) : null}
+                                    {draft || (open && s.status === 'pending') ? (
+                                        <Button type="button" size="icon-xs" variant="ghost" title="Editar firmante" aria-label="Editar firmante" disabled={saving} onClick={() => setEditing({ id: s.id, name: s.name, email: s.email })}>
+                                            <Pencil />
+                                        </Button>
+                                    ) : null}
                                     {draft && (
                                         <>
                                             <Button type="button" size="icon-xs" variant="ghost" disabled={i === 0 || saving} onClick={() => void moveSigner(i, -1)}>
@@ -778,6 +829,52 @@ export function ContractDetailPage() {
                     </CardContent>
                 </Card>
             )}
+
+            <Dialog open={editing !== null} onOpenChange={(o) => !o && setEditing(null)}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Editar firmante</DialogTitle>
+                        <DialogDescription>
+                            {draft
+                                ? 'Cambia el nombre o el email.'
+                                : 'Si cambias el email, el enlace anterior deja de valer. Si es su turno, se envía uno nuevo.'}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <form className="flex flex-col gap-3" onSubmit={(e) => void saveSigner(e)}>
+                        <FormField id="e-name" label="Nombre">
+                            <Input id="e-name" value={editing?.name ?? ''} onChange={(e) => setEditing((p) => p && { ...p, name: e.target.value })} required />
+                        </FormField>
+                        <FormField id="e-email" label="Email">
+                            <Input
+                                id="e-email"
+                                type="email"
+                                value={editing?.email ?? ''}
+                                disabled={editing !== null && contract.signers?.some((s) => s.id === editing.id && isBocodeSigner(s))}
+                                onChange={(e) => setEditing((p) => p && { ...p, email: e.target.value })}
+                                required
+                            />
+                        </FormField>
+                        <DialogFooter>
+                            <Button type="button" variant="outline" onClick={() => setEditing(null)} disabled={saving}>
+                                Volver
+                            </Button>
+                            <Button type="submit" disabled={saving || !editing?.name.trim() || !editing?.email.trim()}>
+                                Guardar
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
+
+            <Dialog open={signLink !== null} onOpenChange={(o) => !o && setSignLink(null)}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Enlace de firma</DialogTitle>
+                        <DialogDescription>Cópialo a mano. Los enlaces anteriores ya no valen.</DialogDescription>
+                    </DialogHeader>
+                    <Input readOnly aria-label="Enlace de firma" value={signLink ?? ''} onFocus={(e) => e.target.select()} />
+                </DialogContent>
+            </Dialog>
 
             <Dialog open={confirm !== null} onOpenChange={(open) => !open && setConfirm(null)}>
                 <DialogContent>
