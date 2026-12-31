@@ -23,7 +23,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
-import { LedgerStatusBadge } from '@/components/ledger-status-badge';
+import { LedgerStatusBadge, ScheduledBadge } from '@/components/ledger-status-badge';
 import { Badge } from '@/components/ui/badge';
 import { EntitySelect } from '@/components/entity-select';
 import {
@@ -192,28 +192,6 @@ export type LedgerListConfig<TRow extends LedgerRowBase, TInput> = {
     onSendReminder?: () => void;
     }) => ReactNode;
 };
-
-/** Borrador con fecha = programado; en rojo si el último intento falló. */
-function ScheduledBadge({ row }: { row: object }) {
-    const { status, invoiceDate, autoEmit, autoEmitError } = row as Partial<Payment>;
-    if (status === 'pending' && autoEmitError) {
-        return (
-            <Badge variant="outline" className="border-transparent bg-destructive/15 font-normal text-destructive" title={autoEmitError}>
-                Sin enviar
-            </Badge>
-        );
-    }
-    if (status !== 'draft' || !invoiceDate || autoEmit === false) return null;
-    return (
-        <Badge
-            variant="outline"
-            className={cn('border-transparent font-normal', autoEmitError ? 'bg-destructive/15 text-destructive' : 'bg-sky-500/20 text-sky-300')}
-            title={autoEmitError ?? undefined}
-        >
-            {autoEmitError ? 'Error' : `Programada ${invoiceDate.slice(8, 10)}/${invoiceDate.slice(5, 7)}`}
-        </Badge>
-    );
-}
 
 export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: { config: LedgerListConfig<TRow, TInput> }) {
     const { user } = useAuth();

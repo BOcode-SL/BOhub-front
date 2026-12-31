@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Download, ExternalLink, FileWarning, Mail, MoreHorizontal, Pencil, Plus, RefreshCw, Trash2, Unlink } from 'lucide-react';
+import { ArrowLeft, BellRing, CircleCheck, Copy, Repeat, Download, ExternalLink, FileWarning, Mail, MoreHorizontal, Pencil, Plus, RefreshCw, Trash2, Unlink } from 'lucide-react';
 import { useAuth } from '@/auth/AuthContext';
 import { AppSelect } from '@/components/app-select';
 import { EntitySelect } from '@/components/entity-select';
@@ -26,6 +26,7 @@ import {
     downloadPaymentInvoice,
     formatMoney,
     canRemindPayment,
+    isPaymentWithoutInvoice,
     isPaymentIssued,
     listExpenses,
     listPayments,
@@ -37,7 +38,8 @@ import {
     type PaymentInput,
 } from '@/lib/billing';
 import { ClientPendingMark } from '@/components/client-pending-mark';
-import { LedgerStatusBadge } from '@/components/ledger-status-badge';
+import { LedgerStatusBadge, ScheduledBadge } from '@/components/ledger-status-badge';
+import { ConfirmWithoutInvoiceDialog } from '@/pages/billing/ConfirmWithoutInvoiceDialog';
 import { EmitPaymentDialog } from '@/pages/billing/EmitPaymentDialog';
 import { ExpenseSheet } from '@/pages/billing/ExpenseSheet';
 import { PaymentSheet } from '@/pages/billing/PaymentSheet';
@@ -223,6 +225,8 @@ export function ProjectDetailPage() {
         { kind: 'payment'; row: Payment } | { kind: 'expense'; row: Expense } | null
     >(null);
     const [ledgerDeleting, setLedgerDeleting] = useState(false);
+    const [copyPayment, setCopyPayment] = useState<Payment | null>(null);
+    const [noInvoiceTarget, setNoInvoiceTarget] = useState<Payment | null>(null);
     const [emitPaymentTarget, setEmitPaymentTarget] = useState<Payment | null>(null);
     const [sendInvoicePayment, setSendInvoicePayment] = useState<Payment | null>(null);
     const [reminderPayment, setReminderPayment] = useState<Payment | null>(null);
@@ -883,6 +887,7 @@ export function ProjectDetailPage() {
                                     onClick={() => {
                                         setPaymentMode('add');
                                         setEditingPayment(null);
+                                        setCopyPayment(null);
                                         setPaymentOpen(true);
                                     }}
                                 >
@@ -940,7 +945,14 @@ export function ProjectDetailPage() {
                                                     <TableCell>
                                                         <div className="flex flex-wrap items-center gap-1.5">
                                                             <LedgerStatusBadge status={payment.status} />
+                                                            <ScheduledBadge row={payment} />
+                                                            {isPaymentWithoutInvoice(payment) ? (
+                                                                <Badge variant="outline" className="border-transparent bg-muted font-normal text-muted-foreground">
+                                                                    Sin factura
+                                                                </Badge>
+                                                            ) : null}
                                                             {isPaymentIssued(payment.status) &&
+                                                            !isPaymentWithoutInvoice(payment) &&
                                                             !payment.storageKey?.trim() ? (
                                                                 <Badge
                                                                     variant="outline"
@@ -977,13 +989,42 @@ export function ProjectDetailPage() {
                                                                     onClick={() => {
                                                                         setPaymentMode('edit');
                                                                         setEditingPayment(payment);
+                                                                        setCopyPayment(null);
                                                                         setPaymentOpen(true);
                                                                     }}
                                                                 >
                                                                     <Pencil />
                                                                     Editar
                                                                 </DropdownMenuItem>
+                                                                <DropdownMenuItem
+                                                                    className="cursor-pointer"
+                                                                    onClick={() => {
+                                                                        setPaymentMode('add');
+                                                                        setEditingPayment(null);
+                                                                        setCopyPayment(payment);
+                                                                        setPaymentOpen(true);
+                                                                    }}
+                                                                >
+                                                                    <Copy />
+                                                                    Duplicar
+                                                                </DropdownMenuItem>
+                                                                <DropdownMenuItem
+                                                                    className="cursor-pointer"
+                                                                    onClick={() => navigate(`/dashboard/billing/recurring?from=${payment.id}`)}
+                                                                >
+                                                                    <Repeat />
+                                                                    Hacer recurrente
+                                                                </DropdownMenuItem>
                                                                 {payment.status === 'draft' ? (
+                                                                    <DropdownMenuItem
+                                                                        className="cursor-pointer"
+                                                                        onClick={() => setNoInvoiceTarget(payment)}
+                                                                    >
+                                                                        <CircleCheck />
+                                                                        Confirmar cobro (sin factura)
+                                                                    </DropdownMenuItem>
+                                                                ) : null}
+                                                                {payment.status === 'draft' && !isPaymentWithoutInvoice(payment) ? (
                                                                     <DropdownMenuItem
                                                                         className="cursor-pointer"
                                                                         onClick={() => setEmitPaymentTarget(payment)}
@@ -993,7 +1034,7 @@ export function ProjectDetailPage() {
                                                                     </DropdownMenuItem>
                                                                 ) : null}
                                                                 {!isPaymentIssued(payment.status) ||
-                                                                payment.storageKey?.trim() ? (
+                                                                (!isPaymentWithoutInvoice(payment) && payment.storageKey?.trim()) ? (
                                                                     <DropdownMenuItem
                                                                         className="cursor-pointer"
                                                                         onClick={() => {
@@ -1014,7 +1055,16 @@ export function ProjectDetailPage() {
                                                                             : 'Vista borrador PDF'}
                                                                     </DropdownMenuItem>
                                                                 ) : null}
-                                                                {isPaymentIssued(payment.status) ? (
+                                                                {canRemindPayment(payment) ? (
+                                                                    <DropdownMenuItem
+                                                                        className="cursor-pointer"
+                                                                        onClick={() => setReminderPayment(payment)}
+                                                                    >
+                                                                        <BellRing />
+                                                                        Recordatorio de pago
+                                                                    </DropdownMenuItem>
+                                                                ) : null}
+                                                                {isPaymentIssued(payment.status) && !isPaymentWithoutInvoice(payment) ? (
                                                                     <DropdownMenuItem
                                                                         className="cursor-pointer"
                                                                         onClick={() => setSendInvoicePayment(payment)}
@@ -1023,7 +1073,7 @@ export function ProjectDetailPage() {
                                                                         Enviar factura
                                                                     </DropdownMenuItem>
                                                                 ) : null}
-                                                                {payment.status === 'draft' ? (
+                                                                {payment.status === 'draft' || isPaymentWithoutInvoice(payment) ? (
                                                                     <DropdownMenuItem
                                                                         variant="destructive"
                                                                         className="cursor-pointer"
@@ -1450,6 +1500,7 @@ export function ProjectDetailPage() {
                 open={paymentOpen}
                 mode={paymentMode}
                 payment={editingPayment}
+                copyFrom={copyPayment}
                 lockedProjectId={projectId}
                 onOpenChange={(open) => {
                     setPaymentOpen(open);
@@ -1470,6 +1521,17 @@ export function ProjectDetailPage() {
                         ? () => setReminderPayment(editingPayment)
                         : undefined
                 }
+            />
+            <ConfirmWithoutInvoiceDialog
+                open={Boolean(noInvoiceTarget)}
+                payment={noInvoiceTarget}
+                onOpenChange={(o) => {
+                    if (!o) setNoInvoiceTarget(null);
+                }}
+                onConfirmed={() => {
+                    setNoInvoiceTarget(null);
+                    void loadBilling();
+                }}
             />
             <EmitPaymentDialog
                 open={Boolean(emitPaymentTarget)}
