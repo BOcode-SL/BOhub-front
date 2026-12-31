@@ -53,7 +53,7 @@ src/
 | `/dashboard/projects/:id`     | Project detail (Resumen/Config; Horas+Pagos = admin) | admin, employee |
 | `/dashboard/billing`          | Billing summary (quarter default) + KPIs + chart + Exportar para gestoría (mes completo, todo-o-nada: paso 2 = comprobación de archivos) | admin, billing, accountant |
 | `/dashboard/billing/income`   | Payments (admin+billing mutate). Installments. | admin, billing, accountant (lectura) |
-| `/dashboard/billing/recurring` | Facturas recurrentes (`RecurringInvoicesPage`; «Hacer recurrente» desde Ingresos con `?from=id`). Borrador con fecha = programado (badge «Programada»/«Error»/«Sin enviar») | admin, billing |
+| `/dashboard/billing/recurring` | Facturas recurrentes (`RecurringInvoicesPage`; «Hacer recurrente» desde Ingresos con `?from=id`). Acciones en lote (emitir, marcar pagadas, eliminar) en Ingresos y Proyecto → Pagos: `PaymentBulkBar`. Borrador con fecha = programado (badge «Programada»/«Error»/«Sin enviar») | admin, billing |
 | `/dashboard/billing/expenses` | Expenses (admin+billing mutate). Installments. | admin, billing, accountant (lectura) |
 | `/dashboard/billing/payrolls` | Payrolls (admin+billing mutate)            | admin, billing, accountant (lectura) |
 | `/dashboard/billing/taxes`   | Declaraciones de impuestos AEAT (modelos 303/111…; NO son gasto). Tabla propia `TaxFilingsPage` + `TaxFilingSheet` (modo `view` para `accountant`) | admin, billing, accountant (lectura) |

@@ -40,6 +40,12 @@ const INTERVALS = [
 
 /** YYYY-MM-DD local */
 const today = () => new Date().toLocaleDateString('sv-SE');
+/** Desde un ingreso ya hecho este mes, la primera recurrente es la del mes que viene. */
+function nextMonth(): string {
+    const d = new Date();
+    const last = new Date(d.getFullYear(), d.getMonth() + 2, 0).getDate();
+    return new Date(d.getFullYear(), d.getMonth() + 1, Math.min(d.getDate(), last)).toLocaleDateString('sv-SE');
+}
 const formatDate = (v: string) => v.split('-').reverse().join('/');
 
 type Form = RecurringInvoiceInput & { lines: PaymentLine[] };
@@ -103,6 +109,7 @@ export function RecurringInvoicesPage() {
                 setErrors({});
                 setForm({
                     ...emptyForm(),
+                    startDate: nextMonth(),
                     projectId: p.projectId ?? undefined,
                     ivaRate: p.ivaRate ?? '21',
                     irpfRate: p.irpfRate ?? '0',
@@ -270,7 +277,9 @@ export function RecurringInvoicesPage() {
             <FormPanel open={form !== null} onOpenChange={(o) => !o && setForm(null)} contentClassName="sm:max-w-lg">
                 <FormPanelHeader>
                     <FormPanelTitle>{editingId ? 'Editar recurrente' : 'Nueva factura recurrente'}</FormPanelTitle>
-                    <FormPanelDescription>Los cambios solo afectan a las siguientes facturas.</FormPanelDescription>
+                    <FormPanelDescription>
+                        Siempre hay un borrador de la siguiente en Ingresos. Si guardas cambios aquí, ese borrador se rehace.
+                    </FormPanelDescription>
                 </FormPanelHeader>
                 {form ? (
                     <form
@@ -459,7 +468,7 @@ export function RecurringInvoicesPage() {
                     <DialogHeader>
                         <DialogTitle>Eliminar recurrente</DialogTitle>
                         <DialogDescription>
-                            No se crearán más facturas. Las ya creadas (también los borradores programados) se quedan.
+                            No se crearán más facturas. El borrador pendiente se queda sin fecha y no se enviará.
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter>

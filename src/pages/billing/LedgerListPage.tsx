@@ -50,6 +50,7 @@ import { listProjectOptions } from '@/lib/projects';
 import { toastError, toastSuccess } from '@/lib/toast';
 import { ToolbarField, ToolbarSelect } from '@/components/toolbar-field';
 import { ToolbarFilters } from '@/components/toolbar-filters';
+import { PaymentBulkBar } from '@/pages/billing/PaymentBulkBar';
 import { BillingTabs } from '@/pages/billing/BillingTabs';
 import { EmitPaymentDialog } from '@/pages/billing/EmitPaymentDialog';
 import { ConfirmWithoutInvoiceDialog } from '@/pages/billing/ConfirmWithoutInvoiceDialog';
@@ -221,6 +222,7 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
     const [deleting, setDeleting] = useState(false);
     const [emitTarget, setEmitTarget] = useState<TRow | null>(null);
     const [confirmNoInvTarget, setConfirmNoInvTarget] = useState<TRow | null>(null);
+    const [selectedIds, setSelectedIds] = useState<number[]>([]);
     const [sendTarget, setSendTarget] = useState<TRow | null>(null);
     const [reminderTarget, setReminderTarget] = useState<TRow | null>(null);
     const asPayment = (r: TRow) => r as unknown as Payment;
@@ -260,6 +262,10 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
               : { year: true, project: true, client: true, month: true, status: true, invoiceFilter: false };
         return { ...defaults, ...config.filters };
     }, [config.filters, invoiceActions, isPayrollLayout]);
+
+    const selectable = canMutate && invoiceActions;
+    // Solo lo visible: al filtrar o paginar, lo marcado que ya no se ve no cuenta.
+    const selected = rows.filter((r) => selectedIds.includes(r.id));
 
     const yearNum = parseOptionalYear(urlYear);
     const monthNum = parseOptionalMonth(urlMonth);
@@ -664,6 +670,15 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                     </div>
                 }
             >
+                {selectable ? (
+                    <PaymentBulkBar
+                        selected={selected as unknown as Payment[]}
+                        onDone={() => {
+                            setSelectedIds([]);
+                            setTick((n) => n + 1);
+                        }}
+                    />
+                ) : null}
                 <div className="overflow-x-auto rounded-md border">
                     <Table>
                         <TableHeader>
@@ -678,6 +693,17 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                                     </>
                                 ) : invoiceActions ? (
                                     <>
+                                        {selectable ? (
+                                            <TableHead className="w-10">
+                                                <input
+                                                    type="checkbox"
+                                                    className="size-4 cursor-pointer accent-primary align-middle"
+                                                    aria-label="Seleccionar todos"
+                                                    checked={rows.length > 0 && selected.length === rows.length}
+                                                    onChange={(e) => setSelectedIds(e.target.checked ? rows.map((r) => r.id) : [])}
+                                                />
+                                            </TableHead>
+                                        ) : null}
                                         <TableHead className="hidden sm:table-cell">Nº Factura</TableHead>
                                         <TableHead className="hidden sm:table-cell">F. Factura</TableHead>
                                         <TableHead className="hidden md:table-cell">Proyecto</TableHead>
@@ -726,6 +752,7 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                                             </>
                                         ) : invoiceActions ? (
                                             <>
+                                                {selectable ? <TableCell /> : null}
                                                 <TableCell className="hidden sm:table-cell">
                                                     <Skeleton className="h-4 w-16" />
                                                 </TableCell>
@@ -784,7 +811,7 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                             {!loading && total === 0 && (
                                 <TableRow className="hover:bg-transparent">
                                     <TableCell
-                                        colSpan={isPayrollLayout ? 5 : 8}
+                                        colSpan={isPayrollLayout ? 5 : selectable ? 9 : 8}
                                         className="h-32 text-center text-muted-foreground"
                                     >
                                         {hasActiveFilters ? 'No hay resultados con estos filtros' : emptyLabel}
@@ -860,6 +887,21 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                                         </>
                                     ) : invoiceActions ? (
                                         <>
+                                            {selectable ? (
+                                                <TableCell>
+                                                    <input
+                                                        type="checkbox"
+                                                        className="size-4 cursor-pointer accent-primary align-middle"
+                                                        aria-label={`Seleccionar ${asPayment(row).concept ?? row.id}`}
+                                                        checked={selectedIds.includes(row.id)}
+                                                        onChange={(e) =>
+                                                            setSelectedIds((ids) =>
+                                                                e.target.checked ? [...ids, row.id] : ids.filter((id) => id !== row.id),
+                                                            )
+                                                        }
+                                                    />
+                                                </TableCell>
+                                            ) : null}
                                             <TableCell className="hidden font-mono text-foreground whitespace-nowrap sm:table-cell">
                                                 {isPaymentWithoutInvoice(row)
                                                     ? '-'
