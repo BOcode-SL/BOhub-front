@@ -36,7 +36,10 @@ function ProjectCard({ project }: { project: PortalProject }) {
                                 )}
                                 <span className={phase.status === 'pending' ? 'text-muted-foreground' : ''}>{phase.name}</span>
                                 <span className="ml-auto text-xs text-muted-foreground">
-                                    {phase.doneOn ? day(phase.doneOn) : phase.status === 'in_progress' ? 'En curso' : ''}
+                                    {phase.status !== 'done' &&
+                                        [phase.status === 'in_progress' && 'En curso', phase.dueOn && `previsto ${day(phase.dueOn)}`]
+                                            .filter(Boolean)
+                                            .join(' · ')}
                                 </span>
                             </li>
                         ))}

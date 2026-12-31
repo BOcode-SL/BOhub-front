@@ -1,7 +1,7 @@
 import { ApiError, ensureCsrf, getBaseUrl, request } from '@/lib/api';
 
 export type PhaseStatus = 'pending' | 'in_progress' | 'done';
-export type Phase = { id?: number; name: string; status: PhaseStatus; doneOn?: string | null };
+export type Phase = { id?: number; name: string; status: PhaseStatus; doneOn?: string | null; dueOn?: string | null };
 
 export type PortalProject = {
     id: number;
