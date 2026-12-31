@@ -11,7 +11,8 @@ cp .env.example .env   # VITE_API_URL=http://localhost:8000
 pnpm dev               # http://localhost:5173
 ```
 
-Prod: `https://hub.bocode.es` · API: `https://api.hub.bocode.es`
+Prod: `https://hub.bocode.es` · API: `https://api.hub.bocode.es` (GitHub Actions → FTP Hostinger, solo `master`)
+Test: `https://hub-test.bocode.es` · API: `https://api.hub-test.bocode.es` (Dokploy con `Dockerfile`, push a `test`; detalle en el `CLAUDE.md` de la carpeta BOhub)
 
 ## Stack
 
