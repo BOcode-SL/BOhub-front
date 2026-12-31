@@ -65,7 +65,7 @@ export function ProjectPhasesCard({ projectId, type }: { projectId: number; type
             const d = await savePhases(
                 projectId,
                 message.trim() || null,
-                rows!.map(({ id, name, status }) => ({ id, name: name.trim(), status })),
+                rows!.map(({ id, name, status, dueOn }) => ({ id, name: name.trim(), status, dueOn: dueOn || null })),
             );
             setRows(toRows(d.phases));
             setMessage(d.message ?? '');
@@ -90,6 +90,8 @@ export function ProjectPhasesCard({ projectId, type }: { projectId: number; type
                             onChange={(e) => patch(i, { name: e.target.value })} />
                         <AppSelect className="w-36" aria-label={`Estado de la fase ${i + 1}`} items={STATUS_ITEMS} value={row.status}
                             onValueChange={(v) => v && patch(i, { status: v as PhaseStatus })} />
+                        <Input type="date" className="w-40" value={row.dueOn ?? ''} aria-label={`Fecha prevista de la fase ${i + 1}`}
+                            title="Previsión de finalización" onChange={(e) => patch(i, { dueOn: e.target.value })} />
                         <Button type="button" variant="ghost" size="icon-sm" disabled={i === 0} onClick={() => move(i, -1)}>
                             <ArrowUp /><span className="sr-only">Subir</span>
                         </Button>
