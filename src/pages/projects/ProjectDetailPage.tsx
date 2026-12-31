@@ -45,6 +45,7 @@ import { EmitPaymentDialog } from '@/pages/billing/EmitPaymentDialog';
 import { ExpenseSheet } from '@/pages/billing/ExpenseSheet';
 import { PaymentSheet } from '@/pages/billing/PaymentSheet';
 import { SendInvoiceDialog } from '@/pages/billing/SendInvoiceDialog';
+import { ProjectPhasesCard } from '@/pages/projects/ProjectPhasesCard';
 import {
     getJiraChangelog,
     listJiraProjects,
@@ -762,6 +763,8 @@ export function ProjectDetailPage() {
                             </dl>
                         </CardContent>
                     </Card>
+
+                    <ProjectPhasesCard key={project.id} projectId={project.id} type={project.type} />
 
                     {(summary?.jiraProjectUrl || summary?.jiraIssueUrl) && (
                         <Card className="gap-3 py-4">

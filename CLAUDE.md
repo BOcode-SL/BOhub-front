@@ -11,7 +11,8 @@ cp .env.example .env   # VITE_API_URL=http://localhost:8000
 pnpm dev               # http://localhost:5173
 ```
 
-Prod: `https://hub.bocode.es` · API: `https://api.hub.bocode.es`
+Prod: `https://hub.bocode.es` · API: `https://api.hub.bocode.es` (GitHub Actions → FTP Hostinger, solo `master`)
+Test: `https://hub-test.bocode.es` · API: `https://api.hub-test.bocode.es` (Dokploy con `Dockerfile`, push a `test`; detalle en el `CLAUDE.md` de la carpeta BOhub)
 
 ## Stack
 
@@ -46,6 +47,8 @@ src/
 | `/login`                      | Login                                       | public          |
 | `/sign/:token`                | Firma SES (sin login, sin CSRF)             | public          |
 | `/invite/:token`              | Invitado elige contraseña y entra (cierra la sesión previa del navegador) | public |
+| `/portal`, `/portal/entrar[/:token]` | Portal de cliente (sin login de equipo; `pages/portal/`, `lib/portal.ts`) | cliente |
+| `/dashboard/clients/:id/portal` | Vista previa del portal (acceso: Clientes → menú → Portal) | admin |
 | `/dashboard`                  | Home (widgets + charts)                     | admin, employee |
 | `/dashboard/clients`          | Clients CRUD                                | admin, employee |
 | `/dashboard/leads`            | Leads list + sheet                          | admin, employee |

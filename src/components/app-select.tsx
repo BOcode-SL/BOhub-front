@@ -25,6 +25,7 @@ type AppSelectProps = {
   disabled?: boolean
   required?: boolean
   'aria-invalid'?: boolean
+  'aria-label'?: string
 }
 
 /** Short dropdowns (status, role, per_page, …). Not for searchable entity lists. */
@@ -39,6 +40,7 @@ export function AppSelect({
   disabled,
   required,
   'aria-invalid': ariaInvalid,
+  'aria-label': ariaLabel,
 }: AppSelectProps) {
   return (
     <Select
@@ -51,6 +53,7 @@ export function AppSelect({
       <SelectTrigger
         id={id}
         aria-invalid={ariaInvalid || undefined}
+        aria-label={ariaLabel}
         className={cn(
           // data-[size=default]:h-9 beats SelectTrigger's h-8 so toolbar matches EntitySelect
           'h-9 w-full min-w-0 rounded-md border-border bg-input/30 px-2.5 data-[size=default]:h-9 dark:bg-input/30 dark:hover:bg-input/50',
