@@ -23,7 +23,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
-import { LedgerStatusBadge, ScheduledBadge } from '@/components/ledger-status-badge';
+import { ExpectedDate, LedgerStatusBadge, PaymentStatusBadge, RecurringMark } from '@/components/ledger-status-badge';
 import { Badge } from '@/components/ui/badge';
 import { EntitySelect } from '@/components/entity-select';
 import {
@@ -897,7 +897,7 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                                                     : row.invoiceNumber?.trim() || '-'}
                                             </TableCell>
                                             <TableCell className="hidden text-muted-foreground whitespace-nowrap sm:table-cell">
-                                                {rowDate(row) || '-'}
+                                                {rowDate(row) || (asPayment(row).expectedDate ? <ExpectedDate row={row} /> : '-')}
                                             </TableCell>
                                             <TableCell
                                                 className="hidden max-w-[10rem] truncate text-muted-foreground md:table-cell md:max-w-[12rem]"
@@ -911,6 +911,7 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                                             >
                                                 <div className="min-w-0">
                                                     <p className="truncate font-medium text-foreground">
+                                                        <RecurringMark row={row} />
                                                         {row.concept?.trim() || '-'}
                                                     </p>
                                                     <p className="truncate text-xs text-muted-foreground sm:hidden">
@@ -920,8 +921,7 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                                                         {row.project?.name ? ` · ${row.project.name}` : ''}
                                                     </p>
                                                     <div className="mt-1 flex flex-wrap items-center gap-1 sm:hidden">
-                                                        <LedgerStatusBadge status={row.status} />
-                                                        <ScheduledBadge row={row} />
+                                                        <PaymentStatusBadge row={row} />
                                                         {isPaymentWithoutInvoice(row) ? (
                                                             <Badge
                                                                 variant="outline"
@@ -935,8 +935,7 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                                             </TableCell>
                                             <TableCell className="hidden sm:table-cell">
                                                 <div className="flex flex-wrap items-center gap-1.5">
-                                                    <LedgerStatusBadge status={row.status} />
-                                                    <ScheduledBadge row={row} />
+                                                    <PaymentStatusBadge row={row} />
                                                     {isPaymentWithoutInvoice(row) ? (
                                                         <Badge
                                                             variant="outline"
