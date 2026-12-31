@@ -151,6 +151,7 @@ export function getMobileMenuItems(role: UserRole): NavItem[] {
 
     if (role === 'billing') {
         return [
+            { title: 'Recurrentes', url: '/dashboard/billing/recurring', icon: Repeat, mobileLabel: 'Recurrentes' },
             taxesItem,
             {
                 title: 'Configuración',

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
     ChevronLeft,
     ChevronRight,
@@ -15,8 +15,7 @@ import {
     Plus,
     Search,
     Trash2,
-    type LucideIcon,
-} from 'lucide-react';
+    type LucideIcon, Repeat } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ListPageShell } from '@/components/list-page-shell';
@@ -194,9 +193,32 @@ export type LedgerListConfig<TRow extends LedgerRowBase, TInput> = {
     }) => ReactNode;
 };
 
+/** Borrador con fecha = programado; en rojo si el último intento falló. */
+function ScheduledBadge({ row }: { row: object }) {
+    const { status, invoiceDate, autoEmit, autoEmitError } = row as Partial<Payment>;
+    if (status === 'pending' && autoEmitError) {
+        return (
+            <Badge variant="outline" className="border-transparent bg-destructive/15 font-normal text-destructive" title={autoEmitError}>
+                Sin enviar
+            </Badge>
+        );
+    }
+    if (status !== 'draft' || !invoiceDate || autoEmit === false) return null;
+    return (
+        <Badge
+            variant="outline"
+            className={cn('border-transparent font-normal', autoEmitError ? 'bg-destructive/15 text-destructive' : 'bg-sky-500/20 text-sky-300')}
+            title={autoEmitError ?? undefined}
+        >
+            {autoEmitError ? 'Error' : `Programada ${invoiceDate.slice(8, 10)}/${invoiceDate.slice(5, 7)}`}
+        </Badge>
+    );
+}
+
 export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: { config: LedgerListConfig<TRow, TInput> }) {
     const { user } = useAuth();
     const canMutate = user?.role === 'admin' || user?.role === 'billing';
+    const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
     const page = parsePage(searchParams.get('page'));
     const perPage = parsePerPage(searchParams.get('per_page'));
@@ -890,6 +912,7 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                                                     </p>
                                                     <div className="mt-1 flex flex-wrap items-center gap-1 sm:hidden">
                                                         <LedgerStatusBadge status={row.status} />
+                                                        <ScheduledBadge row={row} />
                                                         {isPaymentWithoutInvoice(row) ? (
                                                             <Badge
                                                                 variant="outline"
@@ -904,6 +927,7 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                                             <TableCell className="hidden sm:table-cell">
                                                 <div className="flex flex-wrap items-center gap-1.5">
                                                     <LedgerStatusBadge status={row.status} />
+                                                    <ScheduledBadge row={row} />
                                                     {isPaymentWithoutInvoice(row) ? (
                                                         <Badge
                                                             variant="outline"
@@ -1029,6 +1053,15 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                                                             >
                                                                 <Copy />
                                                                 Duplicar
+                                                            </DropdownMenuItem>
+                                                        ) : null}
+                                                        {invoiceActions && row.project ? (
+                                                            <DropdownMenuItem
+                                                                className="cursor-pointer"
+                                                                onClick={() => navigate(`/dashboard/billing/recurring?from=${row.id}`)}
+                                                            >
+                                                                <Repeat />
+                                                                Hacer recurrente
                                                             </DropdownMenuItem>
                                                         ) : null}
                                                         {invoiceActions && row.status === 'draft' && !isPaymentWithoutInvoice(row) ? (
