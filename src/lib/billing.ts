@@ -80,6 +80,8 @@ export type Payment = {
     autoEmit?: boolean;
     /** Creado por una factura recurrente. */
     recurring?: boolean;
+    /** Borrador de recurrente sin fecha: cuándo toca facturarlo. */
+    expectedDate?: string | null;
     /** legal = factura; none = cobro sin factura */
     invoiceMode?: InvoiceMode;
     invoiceUrl: string | null;

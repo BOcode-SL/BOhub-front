@@ -26,7 +26,14 @@ export function ScheduledBadge({ row }: { row: object }) {
 
 /** Borrador con fecha = programado; en rojo si el último intento falló. */
 function ScheduleState({ row }: { row: object }) {
-    const { status, invoiceDate, autoEmit, autoEmitError } = row as Partial<Payment>;
+    const { status, invoiceDate, autoEmit, autoEmitError, expectedDate } = row as Partial<Payment>;
+    if (status === 'draft' && expectedDate) {
+        return (
+            <Badge variant="outline" className="border-transparent bg-muted font-normal text-muted-foreground">
+                Prevista {expectedDate.slice(8, 10)}/{expectedDate.slice(5, 7)}
+            </Badge>
+        );
+    }
     if (status === 'pending' && autoEmitError) {
         return (
             <Badge variant="outline" className="border-transparent bg-destructive/15 font-normal text-destructive" title={autoEmitError}>
