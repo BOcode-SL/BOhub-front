@@ -38,7 +38,7 @@ import {
     type PaymentInput,
 } from '@/lib/billing';
 import { ClientPendingMark } from '@/components/client-pending-mark';
-import { LedgerStatusBadge, ScheduledBadge } from '@/components/ledger-status-badge';
+import { ExpectedDate, LedgerStatusBadge, PaymentStatusBadge, RecurringMark } from '@/components/ledger-status-badge';
 import { ConfirmWithoutInvoiceDialog } from '@/pages/billing/ConfirmWithoutInvoiceDialog';
 import { PaymentBulkBar } from '@/pages/billing/PaymentBulkBar';
 import { EmitPaymentDialog } from '@/pages/billing/EmitPaymentDialog';
@@ -969,18 +969,18 @@ export function ProjectDetailPage() {
                                                         {payment.invoiceNumber?.trim() || '—'}
                                                     </TableCell>
                                                     <TableCell className="text-muted-foreground whitespace-nowrap">
-                                                        {payment.invoiceDate || '—'}
+                                                        {payment.invoiceDate || (payment.expectedDate ? <ExpectedDate row={payment} /> : '—')}
                                                     </TableCell>
                                                     <TableCell
                                                         className="max-w-[10rem] truncate font-medium text-foreground sm:max-w-[20rem]"
                                                         title={description !== '—' ? description : undefined}
                                                     >
+                                                        <RecurringMark row={payment} />
                                                         {description}
                                                     </TableCell>
                                                     <TableCell>
                                                         <div className="flex flex-wrap items-center gap-1.5">
-                                                            <LedgerStatusBadge status={payment.status} />
-                                                            <ScheduledBadge row={payment} />
+                                                            <PaymentStatusBadge row={payment} />
                                                             {isPaymentWithoutInvoice(payment) ? (
                                                                 <Badge variant="outline" className="border-transparent bg-muted font-normal text-muted-foreground">
                                                                     Sin factura
