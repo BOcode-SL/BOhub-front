@@ -10,6 +10,7 @@ import { ProjectsPage } from '@/pages/projects/ProjectsPage';
 import { ProjectDetailPage } from '@/pages/projects/ProjectDetailPage';
 import { BillingSummaryPage } from '@/pages/billing/BillingSummaryPage';
 import { IncomePage } from '@/pages/billing/IncomePage';
+import { RecurringInvoicesPage } from '@/pages/billing/RecurringInvoicesPage';
 import { ExpensesPage } from '@/pages/billing/ExpensesPage';
 import { PayrollsPage } from '@/pages/billing/PayrollsPage';
 import { TaxFilingsPage } from '@/pages/billing/TaxFilingsPage';
@@ -76,6 +77,7 @@ export default function App() {
                                     <Route path="billing/taxes" element={<TaxFilingsPage />} />
                                     <Route element={<BillingWriteRoute />}>
                                         <Route path="billing/settings" element={<BillingSettingsPage />} />
+                                        <Route path="billing/recurring" element={<RecurringInvoicesPage />} />
                                     </Route>
                                 </Route>
 

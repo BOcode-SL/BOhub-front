@@ -54,6 +54,9 @@ import { cn } from '@/lib/utils';
 
 type ProjectOpt = { id: number; name: string };
 
+/** YYYY-MM-DD local */
+const today = () => new Date().toLocaleDateString('sv-SE');
+
 const empty: PaymentInput = {
     projectId: null,
     baseAmount: '',
@@ -798,13 +801,14 @@ export function PaymentSheet({ open, mode, payment, copyFrom, onOpenChange, onSu
                         </FormField>
                         <FormField
                             id="pay-inv-date"
-                            label={issued ? 'Fecha factura' : 'Fecha factura (hoy al emitir)'}
+                            label={issued ? 'Fecha factura' : 'Fecha factura (opcional)'}
                             error={fieldErrors.invoiceDate}
                         >
                             <Input
                                 id="pay-inv-date"
                                 type="date"
                                 disabled={paidLocked}
+                                min={issued ? undefined : today()}
                                 value={form.invoiceDate ?? ''}
                                 onChange={(e) => setField('invoiceDate', e.target.value)}
                                 aria-invalid={!!fieldErrors.invoiceDate}
@@ -812,6 +816,19 @@ export function PaymentSheet({ open, mode, payment, copyFrom, onOpenChange, onSu
                             />
                         </FormField>
                     </div>
+
+                    {!issued && form.invoiceDate ? (
+                        <p className="text-xs text-muted-foreground">
+                            {(form.invoiceDate === payment?.invoiceDate ? payment?.autoEmit === false : form.invoiceDate === today())
+                                ? 'Con fecha de hoy no se hace solo: emítela o confírmala a mano.'
+                                : withoutInvoice || invoiceMode === 'none'
+                                  ? 'Ese día pasará solo a pendiente (sin email).'
+                                  : 'Ese día se emitirá y se enviará solo al cliente (desde las 10:00). Después no podrá volver a borrador.'}
+                        </p>
+                    ) : null}
+                    {!issued && payment?.autoEmitError ? (
+                        <p className="text-sm text-destructive">{payment.autoEmitError}</p>
+                    ) : null}
 
                     {!issued ? (
                         <FormField id="pay-inv-mode" label="Tipo de cobro" error={fieldErrors.invoiceMode}>

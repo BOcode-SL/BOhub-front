@@ -74,6 +74,10 @@ export type Payment = {
     /** ISO: última vez que se envió la factura / el recordatorio de pago por email */
     invoiceSentAt?: string | null;
     reminderSentAt?: string | null;
+    /** Último error al emitir/enviar un borrador programado */
+    autoEmitError?: string | null;
+    /** false = borrador con la fecha del día en que se puso: se emite a mano */
+    autoEmit?: boolean;
     /** legal = factura; none = cobro sin factura */
     invoiceMode?: InvoiceMode;
     invoiceUrl: string | null;
@@ -1187,4 +1191,37 @@ export async function updateInvoiceEmailTemplate(input: {
         method: 'PUT',
         body: input,
     });
+}
+
+export type RecurringInvoice = {
+    id: number;
+    projectId: number;
+    project?: BillingProject | null;
+    ivaRate: string;
+    irpfRate: string;
+    totalAmount: string;
+    invoiceMode: InvoiceMode;
+    paymentMethod: string | null;
+    intervalMonths: 1 | 3 | 12;
+    startDate: string;
+    nextDate: string;
+    active: boolean;
+    /** true = deja el borrador sin fecha para revisarlo, no se envía solo */
+    review: boolean;
+    notes: string | null;
+    lines: PaymentLine[];
+};
+
+export type RecurringInvoiceInput = Partial<Omit<RecurringInvoice, 'id' | 'project' | 'totalAmount' | 'nextDate'>>;
+
+export async function listRecurringInvoices(signal?: AbortSignal): Promise<{ data: RecurringInvoice[] }> {
+    return request<{ data: RecurringInvoice[] }>('/api/recurring-invoices', { signal });
+}
+
+export async function saveRecurringInvoice(id: number | null, body: RecurringInvoiceInput): Promise<RecurringInvoice> {
+    return request<RecurringInvoice>(`/api/recurring-invoices${id ? `/${id}` : ''}`, { method: id ? 'PUT' : 'POST', body });
+}
+
+export async function deleteRecurringInvoice(id: number): Promise<void> {
+    await request<{ ok: boolean }>(`/api/recurring-invoices/${id}`, { method: 'DELETE' });
 }

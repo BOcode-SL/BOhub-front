@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils';
 const tabs = [
     { to: '/dashboard/billing', end: true, label: 'Resumen' },
     { to: '/dashboard/billing/income', label: 'Ingresos' },
+    { to: '/dashboard/billing/recurring', label: 'Recurrentes' },
     { to: '/dashboard/billing/expenses', label: 'Gastos' },
     { to: '/dashboard/billing/payrolls', label: 'Nóminas' },
     { to: '/dashboard/billing/taxes', label: 'Impuestos' },
