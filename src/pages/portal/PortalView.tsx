@@ -1,19 +1,13 @@
 import { CircleCheck, Circle, CircleDot, Download } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+import { LedgerStatusBadge } from '@/components/ledger-status-badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { downloadPortalPdf, type PortalData, type PortalInvoice, type PortalProject } from '@/lib/portal';
+import { downloadPortalPdf, type PortalData, type PortalProject } from '@/lib/portal';
 import { PROJECT_STATUS_LABELS } from '@/lib/projects';
 import { toastError } from '@/lib/toast';
 
 const money = (v: string) => Number(v).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
 const day = (v: string) => new Date(v).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
-
-const INVOICE_STATUS: Record<PortalInvoice['status'], string> = {
-    pending: 'Pendiente',
-    partially_paid: 'Pago parcial',
-    paid: 'Pagada',
-};
 
 function ProjectCard({ project }: { project: PortalProject }) {
     const done = project.phases.filter((p) => p.status === 'done').length;
@@ -109,7 +103,7 @@ export function PortalView({ data, preview = false }: { data: PortalData; previe
                                         <p className="text-xs text-muted-foreground">Quedan {money(inv.remaining)}</p>
                                     )}
                                 </div>
-                                <Badge variant={inv.status === 'paid' ? 'secondary' : 'outline'}>{INVOICE_STATUS[inv.status]}</Badge>
+                                <LedgerStatusBadge status={inv.status} />
                                 {inv.hasPdf && !preview && (
                                     <Button
                                         type="button"
