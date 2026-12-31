@@ -10,8 +10,22 @@ export function LedgerStatusBadge({ status }: { status: LedgerStatus }) {
     );
 }
 
-/** Borrador con fecha = programado; en rojo si el último intento falló. */
+/** «Recurrente» si viene de una recurrente, más el estado de la programación. */
 export function ScheduledBadge({ row }: { row: object }) {
+    return (
+        <>
+            {(row as Partial<Payment>).recurring ? (
+                <Badge variant="outline" className="border-transparent bg-violet-500/20 font-normal text-violet-300">
+                    Recurrente
+                </Badge>
+            ) : null}
+            <ScheduleState row={row} />
+        </>
+    );
+}
+
+/** Borrador con fecha = programado; en rojo si el último intento falló. */
+function ScheduleState({ row }: { row: object }) {
     const { status, invoiceDate, autoEmit, autoEmitError } = row as Partial<Payment>;
     if (status === 'pending' && autoEmitError) {
         return (

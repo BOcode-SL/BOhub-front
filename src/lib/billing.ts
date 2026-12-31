@@ -78,6 +78,8 @@ export type Payment = {
     autoEmitError?: string | null;
     /** false = borrador con la fecha del día en que se puso: se emite a mano */
     autoEmit?: boolean;
+    /** Creado por una factura recurrente. */
+    recurring?: boolean;
     /** legal = factura; none = cobro sin factura */
     invoiceMode?: InvoiceMode;
     invoiceUrl: string | null;
