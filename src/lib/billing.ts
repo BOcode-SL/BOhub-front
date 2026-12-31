@@ -582,15 +582,15 @@ export async function downloadPaymentInvoice(id: number): Promise<void> {
     URL.revokeObjectURL(url);
 }
 
-export const INVOICE_FILTERS = ['draft', 'issued', 'no_invoice', 'no_number', 'all'] as const;
+/** Filtro «Estado» de Ingresos. Sin valor = `visible` (facturas + borradores con fecha). */
+export const INVOICE_FILTERS = ['draft', 'unpaid', 'paid', 'no_invoice'] as const;
 export type InvoiceFilter = (typeof INVOICE_FILTERS)[number];
 
 export const INVOICE_FILTER_LABELS: Record<InvoiceFilter, string> = {
-    draft: 'Borrador',
-    issued: 'Emitida',
+    draft: 'Borradores',
+    unpaid: 'Pendientes',
+    paid: 'Pagados',
     no_invoice: 'Sin factura',
-    no_number: 'Sin número',
-    all: 'Todos',
 };
 
 export type InvoiceSendPreview = {
