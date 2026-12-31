@@ -27,6 +27,8 @@ import { ContractDetailPage } from '@/pages/contracts/ContractDetailPage';
 import { ContractEmailSettingsPage } from '@/pages/contracts/ContractEmailSettingsPage';
 import { SignContractPage } from '@/pages/sign/SignContractPage';
 import { InvitePage } from '@/pages/InvitePage';
+import { PortalLinkPage, PortalLoginPage } from '@/pages/portal/PortalLoginPage';
+import { PortalPage, PortalPreviewPage } from '@/pages/portal/PortalPage';
 import { LeadsPage } from '@/pages/leads/LeadsPage';
 import { WebsiteAnalysisListPage } from '@/pages/website-analysis/WebsiteAnalysisListPage';
 import { WebsiteAnalysisReportPage } from '@/pages/website-analysis/WebsiteAnalysisReportPage';
@@ -51,6 +53,9 @@ export default function App() {
 
                         <Route path="/sign/:token" element={<SignContractPage />} />
                         <Route path="/invite/:token" element={<InvitePage />} />
+                        <Route path="/portal" element={<PortalPage />} />
+                        <Route path="/portal/entrar" element={<PortalLoginPage />} />
+                        <Route path="/portal/entrar/:token" element={<PortalLinkPage />} />
 
                         <Route element={<ProtectedRoute />}>
                             <Route path="/dashboard" element={<AppLayout />}>
@@ -88,6 +93,7 @@ export default function App() {
                                     <Route path="contracts/settings" element={<ContractEmailSettingsPage />} />
                                     <Route path="contracts/:id" element={<ContractDetailPage />} />
                                     <Route path="users" element={<UsersPage />} />
+                                    <Route path="clients/:id/portal" element={<PortalPreviewPage />} />
                                 </Route>
                             </Route>
                         </Route>

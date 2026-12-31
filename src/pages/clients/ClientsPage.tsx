@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, MoreHorizontal, Pencil, Plus, Search, Trash2, Users } from 'lucide-react';
+import { ChevronLeft, ChevronRight, MoreHorizontal, Pencil, Plus, KeyRound, Search, Trash2, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ListPageShell } from '@/components/list-page-shell';
@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Skeleton } from '@/components/ui/skeleton';
 import { ClientPendingMark } from '@/components/client-pending-mark';
 import { ClientSheet } from '@/pages/clients/ClientSheet';
+import { PortalAccessPanel } from '@/pages/clients/PortalAccessPanel';
 import { useAuth } from '@/auth/AuthContext';
 import {
     createClient,
@@ -56,6 +57,7 @@ export function ClientsPage() {
     const [editing, setEditing] = useState<Client | null>(null);
     const [deleteTarget, setDeleteTarget] = useState<Client | null>(null);
     const [deleting, setDeleting] = useState(false);
+    const [portalClient, setPortalClient] = useState<Client | null>(null);
 
     useEffect(() => {
         setSearchInput(urlSearch);
@@ -350,6 +352,12 @@ export function ClientsPage() {
                                                     Editar
                                                 </DropdownMenuItem>
                                                 {isAdmin && (
+                                                    <DropdownMenuItem onClick={() => setPortalClient(client)}>
+                                                        <KeyRound />
+                                                        Portal
+                                                    </DropdownMenuItem>
+                                                )}
+                                                {isAdmin && (
                                                     <DropdownMenuItem
                                                         className="text-destructive"
                                                         onClick={() => setDeleteTarget(client)}
@@ -404,6 +412,8 @@ export function ClientsPage() {
                     </nav>
                 )}
             </ListPageShell>
+
+            <PortalAccessPanel client={portalClient} onClose={() => setPortalClient(null)} />
 
             <ClientSheet open={sheetOpen} mode={sheetMode} client={editing} onOpenChange={setSheetOpen} onSubmit={handleSave} />
 
