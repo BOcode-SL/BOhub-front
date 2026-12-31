@@ -40,6 +40,7 @@ import {
 import { ClientPendingMark } from '@/components/client-pending-mark';
 import { LedgerStatusBadge, ScheduledBadge } from '@/components/ledger-status-badge';
 import { ConfirmWithoutInvoiceDialog } from '@/pages/billing/ConfirmWithoutInvoiceDialog';
+import { PaymentBulkBar } from '@/pages/billing/PaymentBulkBar';
 import { EmitPaymentDialog } from '@/pages/billing/EmitPaymentDialog';
 import { ExpenseSheet } from '@/pages/billing/ExpenseSheet';
 import { PaymentSheet } from '@/pages/billing/PaymentSheet';
@@ -227,6 +228,7 @@ export function ProjectDetailPage() {
     const [ledgerDeleting, setLedgerDeleting] = useState(false);
     const [copyPayment, setCopyPayment] = useState<Payment | null>(null);
     const [noInvoiceTarget, setNoInvoiceTarget] = useState<Payment | null>(null);
+    const [selectedPaymentIds, setSelectedPaymentIds] = useState<number[]>([]);
     const [emitPaymentTarget, setEmitPaymentTarget] = useState<Payment | null>(null);
     const [sendInvoicePayment, setSendInvoicePayment] = useState<Payment | null>(null);
     const [reminderPayment, setReminderPayment] = useState<Payment | null>(null);
@@ -896,10 +898,28 @@ export function ProjectDetailPage() {
                             </div>
                         </CardHeader>
                         <CardContent className="min-w-0 px-4">
+                            <PaymentBulkBar
+                                selected={payments.filter((p) => selectedPaymentIds.includes(p.id))}
+                                onDone={() => {
+                                    setSelectedPaymentIds([]);
+                                    void loadBilling();
+                                }}
+                            />
                             <div className="min-w-0 overflow-x-auto rounded-md border">
                                 <Table>
                                     <TableHeader>
                                         <TableRow>
+                                            <TableHead className="w-10">
+                                                <input
+                                                    type="checkbox"
+                                                    className="size-4 cursor-pointer accent-primary align-middle"
+                                                    aria-label="Seleccionar todos"
+                                                    checked={payments.length > 0 && payments.every((p) => selectedPaymentIds.includes(p.id))}
+                                                    onChange={(e) =>
+                                                        setSelectedPaymentIds(e.target.checked ? payments.map((p) => p.id) : [])
+                                                    }
+                                                />
+                                            </TableHead>
                                             <TableHead>Nº</TableHead>
                                             <TableHead>F. Factura</TableHead>
                                             <TableHead>Concepto</TableHead>
@@ -914,14 +934,14 @@ export function ProjectDetailPage() {
                                     <TableBody>
                                         {billingLoading && payments.length === 0 && (
                                             <TableRow>
-                                                <TableCell colSpan={7}>
+                                                <TableCell colSpan={8}>
                                                     <Skeleton className="h-8 w-full" />
                                                 </TableCell>
                                             </TableRow>
                                         )}
                                         {!billingLoading && payments.length === 0 && (
                                             <TableRow>
-                                                <TableCell colSpan={7} className="h-20 text-center text-muted-foreground">
+                                                <TableCell colSpan={8} className="h-20 text-center text-muted-foreground">
                                                     Sin ingresos.
                                                 </TableCell>
                                             </TableRow>
@@ -930,6 +950,21 @@ export function ProjectDetailPage() {
                                             const description = payment.concept?.trim() || '—';
                                             return (
                                                 <TableRow key={payment.id}>
+                                                    <TableCell>
+                                                        <input
+                                                            type="checkbox"
+                                                            className="size-4 cursor-pointer accent-primary align-middle"
+                                                            aria-label={`Seleccionar ${description}`}
+                                                            checked={selectedPaymentIds.includes(payment.id)}
+                                                            onChange={(e) =>
+                                                                setSelectedPaymentIds((ids) =>
+                                                                    e.target.checked
+                                                                        ? [...ids, payment.id]
+                                                                        : ids.filter((id) => id !== payment.id),
+                                                                )
+                                                            }
+                                                        />
+                                                    </TableCell>
                                                     <TableCell className="font-mono text-foreground whitespace-nowrap">
                                                         {payment.invoiceNumber?.trim() || '—'}
                                                     </TableCell>
