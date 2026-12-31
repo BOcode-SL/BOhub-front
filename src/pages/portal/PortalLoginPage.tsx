@@ -37,7 +37,7 @@ export function PortalLoginPage() {
         <PortalShell title="Área de cliente">
             {sent ? (
                 <p className="text-sm text-muted-foreground" role="status">
-                    Si ese email tiene acceso, en unos minutos recibirás un enlace para entrar. Caduca en 15 minutos.
+                    Si ese email tiene acceso, te acabamos de enviar un enlace para entrar. Caduca en 15 minutos. Si no lo ves, mira en spam.
                 </p>
             ) : (
                 <form onSubmit={(e) => void onSubmit(e)} noValidate className="space-y-5 text-left">
