@@ -258,7 +258,7 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
         const defaults: Required<LedgerListFilters> = isPayrollLayout
             ? { year: true, project: false, client: false, month: true, status: false, invoiceFilter: false }
             : invoiceActions
-              ? { year: true, project: true, client: true, month: true, status: true, invoiceFilter: true }
+              ? { year: true, project: true, client: true, month: true, status: false, invoiceFilter: true }
               : { year: true, project: true, client: true, month: true, status: true, invoiceFilter: false };
         return { ...defaults, ...config.filters };
     }, [config.filters, invoiceActions, isPayrollLayout]);
@@ -424,12 +424,11 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                         page,
                         perPage,
                         status: filters.status ? urlStatus || undefined : undefined,
-                        // Income hides drafts by default (planned fixed payments); 'all' shows them.
-                        // With an explicit Estado the default must not apply (Estado=Borrador + «sin borradores» = nothing).
+                        // Income: by default undated drafts are hidden; 'all' (email links) shows everything.
                         invoiceFilter: filters.invoiceFilter
                             ? urlInvoiceFilter === 'all'
                                 ? undefined
-                                : urlInvoiceFilter || (urlStatus ? undefined : 'no_draft')
+                                : urlInvoiceFilter || 'visible'
                             : undefined,
                         year: filters.year ? yearNum : undefined,
                         month: filters.month ? monthNum : undefined,
@@ -616,7 +615,7 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                                     fieldClassName="w-full sm:w-auto"
                                     items={[
                                         { label: 'Todos', value: null },
-                                        ...LEDGER_STATUSES.filter((s) => s !== 'review' || !filters.invoiceFilter).map((status) => ({
+                                        ...LEDGER_STATUSES.map((status) => ({
                                             label: LEDGER_STATUS_LABELS[status],
                                             value: status,
                                         })),
@@ -628,10 +627,10 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                             {filters.invoiceFilter ? (
                                 <ToolbarSelect
                                     id="invoice-filter"
-                                    label="Factura"
+                                    label="Estado"
                                     fieldClassName="w-full sm:w-auto"
                                     items={[
-                                        { label: 'Sin borradores', value: null },
+                                        { label: 'Todos', value: null },
                                         ...INVOICE_FILTERS.map((f) => ({
                                             label: INVOICE_FILTER_LABELS[f],
                                             value: f,
@@ -645,16 +644,6 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                                     onValueChange={(value) => patch({ invoice_filter: value, page: '1' })}
                                 />
                             ) : null}
-                            <ToolbarSelect
-                                id="ledger-per-page"
-                                label="Por página"
-                                fieldClassName="w-full sm:w-auto"
-                                items={PER_PAGE_OPTIONS.map((n) => ({ label: String(n), value: String(n) }))}
-                                value={String(perPage)}
-                                onValueChange={(value) => {
-                                    if (value) patch({ per_page: value, page: '1' });
-                                }}
-                            />
                             {hasActiveFilters ? (
                                 <Button
                                     type="button"
@@ -1239,7 +1228,17 @@ export function LedgerListPage<TRow extends LedgerRowBase, TInput>({ config }: {
                             <span className="mx-2 text-border">·</span>
                             Página {currentPage} de {lastPage}
                         </p>
-                        <div className="flex gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <ToolbarSelect
+                                id="ledger-per-page"
+                                label="Por página"
+                                fieldClassName="flex w-auto flex-row items-center gap-2"
+                                items={PER_PAGE_OPTIONS.map((n) => ({ label: String(n), value: String(n) }))}
+                                value={String(perPage)}
+                                onValueChange={(value) => {
+                                    if (value) patch({ per_page: value, page: '1' });
+                                }}
+                            />
                             <Button
                                 variant="outline"
                                 size="sm"
