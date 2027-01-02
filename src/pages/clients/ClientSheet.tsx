@@ -280,7 +280,7 @@ export function ClientSheet({ open, mode, client, onOpenChange, onSubmit }: Clie
                         <span>
                             No enviar recordatorios de cobro
                             <span className="block text-xs text-muted-foreground">
-                                Los viernes a las 9:00 se avisa de las facturas pendientes; con esto marcado, a este cliente no.
+                                Los viernes a las 9:00 se avisa de las facturas pendientes con 15 días o más; con esto marcado, a este cliente no.
                             </span>
                         </span>
                     </label>

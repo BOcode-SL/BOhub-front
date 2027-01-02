@@ -57,7 +57,7 @@ const emptyForm = (): Form => ({
     paymentMethod: 'Transferencia Bancaria',
     intervalMonths: 1,
     startDate: today(),
-    review: true,
+    review: false,
     notes: '',
     lines: [emptyPaymentLine()],
 });
